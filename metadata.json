@@ -1,0 +1,6 @@
+{
+  "name": "Dhaka Dash",
+  "description": "A vibrant 3D first-person city delivery simulator featuring 6 unlockable vehicles, live AI traffic, pedestrians, smartphone orders, and GPS guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
