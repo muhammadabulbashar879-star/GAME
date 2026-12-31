@@ -595,15 +595,55 @@
     bottom: calc(var(--inset-bottom) + 18px);
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(10, 16, 28, 0.76);
+    background: rgba(10, 16, 28, 0.80);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--glass-border);
     border-radius: 18px;
-    padding: 6px 14px;
+    padding: 7px 14px 8px;
     text-align: center;
-    min-width: 86px;
+    min-width: 108px;
     box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+  .speed-main-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+  }
+  #gearBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 7px;
+    background: rgba(255, 122, 0, 0.28);
+    border: 1px solid rgba(255, 140, 0, 0.65);
+    font-size: 12px;
+    font-weight: 900;
+    color: #fdba74;
+  }
+  #gearBadge.rev {
+    background: rgba(239, 68, 68, 0.30);
+    border-color: rgba(248, 113, 113, 0.7);
+    color: #fca5a5;
+  }
+  #rpmTrack {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.14);
+    margin: 5px 0 3px;
+    overflow: hidden;
+  }
+  #rpmFill {
+    width: 10%;
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #fbbf24, #ef4444);
+    border-radius: 99px;
+    transition: width 0.06s linear;
   }
   #speedVal {
     font-size: 26px;
@@ -624,6 +664,109 @@
     font-weight: 800;
     color: var(--gold);
     margin-top: 2px;
+  }
+
+  /* 360 Free-Look Quick Bar */
+  #lookControls {
+    position: absolute;
+    bottom: calc(var(--inset-bottom) + 102px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    z-index: 11;
+  }
+  .look-btn {
+    min-width: 44px;
+    height: 40px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(12, 18, 30, 0.64);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .look-btn:active, .look-btn.pressed {
+    background: rgba(255, 122, 0, 0.55);
+    border-color: #fff;
+    transform: scale(0.94);
+  }
+  .look-btn.center-btn {
+    background: rgba(56, 189, 248, 0.28);
+    border-color: rgba(56, 189, 248, 0.72);
+    color: #e0f2fe;
+    display: none;
+  }
+  .look-btn.center-btn.show {
+    display: inline-flex;
+  }
+
+  /* Interactive Pickup / Delivery Confirm Card */
+  #deliveryConfirmCard {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    width: min(310px, 86vw);
+    background: rgba(12, 19, 34, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 2px solid #ff8c00;
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: 0 22px 50px rgba(0,0,0,0.60);
+    text-align: center;
+    z-index: 18;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #deliveryConfirmCard.dropoff {
+    border-color: #10b981;
+  }
+  #deliveryConfirmCard.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .confirm-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(255, 140, 0, 0.22);
+    color: #fdba74;
+    margin-bottom: 6px;
+  }
+  #deliveryConfirmCard.dropoff .confirm-badge {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+  }
+  .confirm-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .confirm-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.45;
   }
 
   /* Mobile Touch Controls */
@@ -1072,20 +1215,30 @@
     </div>
   </div>
 
-  <!-- Zone Capture Progress Ring -->
-  <div id="zoneProgressWrap">
-    <svg width="92" height="92" viewBox="0 0 92 92">
-      <circle cx="46" cy="46" r="38" fill="rgba(12,18,30,0.68)" stroke="rgba(255,255,255,0.2)" stroke-width="8"></circle>
-      <circle id="zoneArc" cx="46" cy="46" r="38" fill="none" stroke="#ff8c00" stroke-width="8" stroke-linecap="round"
-        stroke-dasharray="238.76" stroke-dashoffset="238.76" transform="rotate(-90 46 46)"></circle>
-    </svg>
-    <div class="zone-label" id="zoneLabel">Hold to Pick Up</div>
+  <!-- Interactive Pickup / Delivery Confirmation Card -->
+  <div id="deliveryConfirmCard">
+    <div class="confirm-badge" id="confirmBadge">Arrival</div>
+    <div class="confirm-title" id="confirmTitle">City Restaurant</div>
+    <div class="confirm-sub" id="confirmSub">Ready to collect parcel</div>
+    <button class="btn btn-primary" id="confirmActionBtn" style="width:100%;min-height:48px;font-size:15px;">📦 Collect Order</button>
   </div>
 
-  <!-- Speedometer -->
+  <!-- 360° Head Look Quick Controls -->
+  <div id="lookControls">
+    <button class="look-btn" id="lookLeftBtn" aria-label="Look left">↶ বাম</button>
+    <button class="look-btn" id="lookBackBtn" aria-label="Look behind">👁️ পিছনে</button>
+    <button class="look-btn center-btn" id="lookCenterBtn" aria-label="Look forward">⌖ সামনে</button>
+    <button class="look-btn" id="lookRightBtn" aria-label="Look right">ডান ↷</button>
+  </div>
+
+  <!-- Speedometer + Gear + RPM -->
   <div id="speedoWrap">
-    <div id="speedVal">0</div>
-    <div id="speedUnit">km/h</div>
+    <div class="speed-main-row">
+      <span id="gearBadge">N</span>
+      <span id="speedVal">0</span>
+      <span id="speedUnit">km/h</span>
+    </div>
+    <div id="rpmTrack"><div id="rpmFill"></div></div>
     <div id="vehBadgeSmall">Bicycle</div>
   </div>
 
@@ -1150,8 +1303,8 @@
       <button class="sky-btn" data-sky="night">🌙 Night</button>
     </div>
     <div class="pause-hint">
-      Desktop: W/A/S/D or Arrows · H = Horn · P = Phone<br/>
-      Mobile: On-screen Pedals &amp; Steering
+      Desktop: W/A/S/D or Arrows · Q/E/B = Look Around · H = Horn · P = Phone<br/>
+      Mobile: Drag screen 360° to Look · Pedals &amp; Steering
     </div>
   </div>
 </div>
@@ -1408,17 +1561,28 @@ function getVehicleById(id) {
 if (!save.unlocked.includes(save.selected)) save.selected = "bicycle";
 
 /* ============================================================
-   3. WEB AUDIO API SYNTHESIZER
+   3. WEB AUDIO API SYNTHESIZER (Multi-Layered Street & Engine Audio)
    ============================================================ */
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.engineOsc = null;
     this.engineOsc2 = null;
+    this.subOsc = null;
+    this.lfoOsc = null;
+    this.lfoGain = null;
     this.engineGain = null;
     this.filter = null;
+    this.roadNoiseSrc = null;
+    this.roadFilter = null;
+    this.roadGain = null;
+    this.brakeGain = null;
+    this.brakeFilter = null;
     this.started = false;
-    this.ringTimer = null;
+    this.lastChainTick = 0;
+    this.lastRevBeep = 0;
+    this.wasBrakingAir = false;
+    this.lastTrafficSound = 0;
   }
 
   unlock() {
@@ -1430,12 +1594,15 @@ class SoundEngine {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
+
+      // 1) Engine + Exhaust Synth Chain
       this.engineGain = this.ctx.createGain();
       this.engineGain.gain.value = 0;
 
       this.filter = this.ctx.createBiquadFilter();
       this.filter.type = "lowpass";
-      this.filter.frequency.value = 420;
+      this.filter.frequency.value = 380;
+      this.filter.Q.value = 2.2;
 
       this.engineOsc = this.ctx.createOscillator();
       this.engineOsc.type = "sawtooth";
@@ -1445,31 +1612,201 @@ class SoundEngine {
       this.engineOsc2.type = "triangle";
       this.engineOsc2.frequency.value = 30;
 
+      this.subOsc = this.ctx.createOscillator();
+      this.subOsc.type = "sine";
+      this.subOsc.frequency.value = 28;
+
+      // Tractor/diesel rhythmic chug LFO
+      this.lfoOsc = this.ctx.createOscillator();
+      this.lfoOsc.type = "sine";
+      this.lfoOsc.frequency.value = 7;
+      this.lfoGain = this.ctx.createGain();
+      this.lfoGain.gain.value = 0;
+      this.lfoOsc.connect(this.lfoGain);
+      this.lfoGain.connect(this.filter.frequency);
+
       this.engineOsc.connect(this.filter);
       this.engineOsc2.connect(this.filter);
+      this.subOsc.connect(this.filter);
       this.filter.connect(this.engineGain);
       this.engineGain.connect(this.ctx.destination);
 
       this.engineOsc.start();
       this.engineOsc2.start();
+      this.subOsc.start();
+      this.lfoOsc.start();
+
+      // 2) Continuous Pink/White Noise Buffer for Tire Road Hum, Wind & Brakes
+      const bufSize = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        data[i] = (b0 + b1 + b2 + w * 0.08) * 1.4;
+      }
+
+      this.roadNoiseSrc = this.ctx.createBufferSource();
+      this.roadNoiseSrc.buffer = noiseBuf;
+      this.roadNoiseSrc.loop = true;
+
+      this.roadFilter = this.ctx.createBiquadFilter();
+      this.roadFilter.type = "bandpass";
+      this.roadFilter.frequency.value = 320;
+      this.roadFilter.Q.value = 0.8;
+
+      this.roadGain = this.ctx.createGain();
+      this.roadGain.gain.value = 0;
+
+      this.roadNoiseSrc.connect(this.roadFilter);
+      this.roadFilter.connect(this.roadGain);
+      this.roadGain.connect(this.ctx.destination);
+
+      // 3) Tire Skid / Brake Rub Noise Layer
+      const brakeNoiseSrc = this.ctx.createBufferSource();
+      brakeNoiseSrc.buffer = noiseBuf;
+      brakeNoiseSrc.loop = true;
+      this.brakeFilter = this.ctx.createBiquadFilter();
+      this.brakeFilter.type = "bandpass";
+      this.brakeFilter.frequency.value = 1850;
+      this.brakeFilter.Q.value = 4.5;
+      this.brakeGain = this.ctx.createGain();
+      this.brakeGain.gain.value = 0;
+      brakeNoiseSrc.connect(this.brakeFilter);
+      this.brakeFilter.connect(this.brakeGain);
+      this.brakeGain.connect(this.ctx.destination);
+
+      this.roadNoiseSrc.start();
+      brakeNoiseSrc.start();
       this.started = true;
     } catch (e) {}
   }
 
-  updateEngine(speedRatio, vehicle, active) {
+  updateEngine(speedRatio, vehicle, active, rpmRatio = 0.2, isBraking = false, isReversing = false, rawSpeed = 0) {
     if (!this.started || !this.engineGain) return;
     const now = this.ctx.currentTime;
-    if (save.muted || !active || vehicle.engineBase === 0) {
-      this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+    if (save.muted || !active) {
+      this.engineGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.roadGain) this.roadGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.brakeGain) this.brakeGain.gain.setTargetAtTime(0, now, 0.05);
       return;
     }
-    const clamped = Math.min(1.25, Math.abs(speedRatio));
-    const freq = vehicle.engineBase + (vehicle.engineMax - vehicle.engineBase) * clamped;
-    this.engineOsc.frequency.setTargetAtTime(freq, now, 0.06);
-    this.engineOsc2.frequency.setTargetAtTime(freq * 0.5, now, 0.06);
-    this.filter.frequency.setTargetAtTime(220 + clamped * 560, now, 0.07);
-    const vol = (vehicle.id === "tractor" || vehicle.id === "truck") ? 0.055 : 0.04;
-    this.engineGain.gain.setTargetAtTime(vol * (0.35 + clamped * 0.7), now, 0.08);
+
+    const absSpd = Math.min(1.2, Math.abs(speedRatio));
+    const rpm = Math.max(0.12, Math.min(1.15, rpmRatio));
+
+    // Road & wind rush (audible on every vehicle including Bicycle!)
+    if (this.roadGain && this.roadFilter) {
+      const roadVol = vehicle.id === "bicycle"
+        ? 0.012 + absSpd * 0.055
+        : 0.018 + absSpd * 0.052;
+      this.roadFilter.frequency.setTargetAtTime(220 + absSpd * 1100, now, 0.08);
+      this.roadGain.gain.setTargetAtTime(roadVol * (absSpd > 0.04 ? 1 : 0.25), now, 0.08);
+    }
+
+    // Brake squeal / pad rub when braking at speed
+    if (this.brakeGain && this.brakeFilter) {
+      const brakingHard = isBraking && Math.abs(rawSpeed) > 2.2;
+      this.brakeFilter.frequency.setTargetAtTime(vehicle.id === "bicycle" ? 1150 : 2100, now, 0.05);
+      this.brakeGain.gain.setTargetAtTime(brakingHard ? 0.032 * absSpd : 0, now, 0.04);
+    }
+
+    // Air-brake hiss on heavy vehicles (Truck / Bus) when tapping brake
+    if ((vehicle.id === "truck" || vehicle.id === "bus") && isBraking && !this.wasBrakingAir && Math.abs(rawSpeed) > 1.5) {
+      this.playAirBrake();
+    }
+    this.wasBrakingAir = isBraking;
+
+    // Reverse warning beep for Truck & Bus
+    if ((vehicle.id === "truck" || vehicle.id === "bus") && isReversing && Math.abs(rawSpeed) > 0.6) {
+      if (now - this.lastRevBeep > 0.58) {
+        this.lastRevBeep = now;
+        this.playTone(1080, 0.16, "square", 0.045, 0);
+      }
+    }
+
+    // Bicycle chain & freewheel clicks
+    if (vehicle.id === "bicycle") {
+      this.engineGain.gain.setTargetAtTime(0, now, 0.05);
+      const speedAbs = Math.abs(rawSpeed);
+      if (speedAbs > 0.8) {
+        const interval = Math.max(0.065, 0.28 - speedAbs * 0.02);
+        if (now - this.lastChainTick > interval) {
+          this.lastChainTick = now;
+          const pitch = input.gas ? 920 : 1480; // pedal tick vs coasting freewheel
+          this.playTone(pitch, 0.018, "triangle", input.gas ? 0.03 : 0.022, 0);
+        }
+      }
+      return;
+    }
+
+    // Motor vehicles: multi-oscillator RPM + diesel/exhaust character
+    const freq = vehicle.engineBase + (vehicle.engineMax - vehicle.engineBase) * rpm;
+    this.engineOsc.type = vehicle.id === "car" ? "triangle" : "sawtooth";
+    this.engineOsc.frequency.setTargetAtTime(freq, now, 0.05);
+    this.engineOsc2.frequency.setTargetAtTime(freq * (vehicle.id === "motorcycle" ? 1.5 : 0.5), now, 0.05);
+    this.subOsc.frequency.setTargetAtTime(freq * 0.48, now, 0.05);
+
+    if (vehicle.id === "tractor") {
+      this.lfoOsc.frequency.setTargetAtTime(5.5 + rpm * 10, now, 0.08);
+      this.lfoGain.gain.setTargetAtTime(160, now, 0.08);
+    } else if (vehicle.id === "truck" || vehicle.id === "bus") {
+      this.lfoOsc.frequency.setTargetAtTime(9 + rpm * 14, now, 0.08);
+      this.lfoGain.gain.setTargetAtTime(75, now, 0.08);
+    } else {
+      this.lfoGain.gain.setTargetAtTime(0, now, 0.08);
+    }
+
+    this.filter.frequency.setTargetAtTime(210 + rpm * 680, now, 0.06);
+    const vol = (vehicle.id === "tractor" || vehicle.id === "truck" || vehicle.id === "bus") ? 0.062 : 0.046;
+    this.engineGain.gain.setTargetAtTime(vol * (0.34 + rpm * 0.72), now, 0.06);
+  }
+
+  playAirBrake() {
+    if (save.muted || !this.ctx || !this.roadNoiseSrc) return;
+    try {
+      const t = this.ctx.currentTime;
+      const dur = 0.24;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 2400;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(hp); hp.connect(g); g.connect(this.ctx.destination);
+      src.start(t);
+    } catch (e) {}
+  }
+
+  playPassingTraffic(isCNG, dist) {
+    if (save.muted || !this.ctx || !this.started) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastTrafficSound < 2.2) return;
+    this.lastTrafficSound = now;
+    const proximity = Math.max(0.2, Math.min(1, 1 - dist / 22));
+    if (isCNG) {
+      // Iconic CNG putt-putt + quick double horn
+      this.playTone(135, 0.14, "sawtooth", 0.04 * proximity, 0);
+      this.playTone(120, 0.16, "sawtooth", 0.035 * proximity, 0.09);
+      if (Math.random() < 0.45) {
+        this.playTone(580, 0.09, "square", 0.025 * proximity, 0.05);
+        this.playTone(580, 0.10, "square", 0.025 * proximity, 0.18);
+      }
+    } else {
+      // Passing car swoosh + occasional traffic horn
+      this.playTone(110, 0.25, "triangle", 0.04 * proximity, 0);
+      if (Math.random() < 0.35) {
+        this.playTone(440, 0.16, "sawtooth", 0.028 * proximity, 0.04);
+      }
+    }
   }
 
   playTone(freq, dur, type = "sine", vol = 0.14, delay = 0) {
@@ -1567,8 +1904,12 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x6fc4ff);
 scene.fog = new THREE.FogExp2(0x9bd7ff, 0.0046);
 
-const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 420);
-scene.add(camera);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 420);
+const playerVehicleGroup = new THREE.Group();
+scene.add(playerVehicleGroup);
+const headRig = new THREE.Group();
+playerVehicleGroup.add(headRig);
+headRig.add(camera);
 
 // Lights
 const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x736b5e, 0.85);
@@ -1986,12 +2327,12 @@ const borderS = borderN.clone(); borderS.position.z = 105; scene.add(borderS);
 const borderW = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 212), wallMat); borderW.position.set(-105, 0.6, 0); scene.add(borderW);
 const borderE = borderW.clone(); borderE.position.x = 105; scene.add(borderE);
 
-// Player Headlights (illuminates road at night!)
+// Player Headlights (mounted to vehicle body so they point straight ahead!)
 const headLight = new THREE.SpotLight(0xfff7d6, 0, 48, Math.PI / 5.5, 0.45, 1.1);
-headLight.position.set(0, -0.3, -0.5);
-headLight.target.position.set(0, -0.8, -18);
-camera.add(headLight);
-camera.add(headLight.target);
+headLight.position.set(0, 1.0, -0.7);
+headLight.target.position.set(0, 0.2, -18);
+playerVehicleGroup.add(headLight);
+playerVehicleGroup.add(headLight.target);
 
 /* ============================================================
    5. 3D GPS WAYPOINT BEACON & OVERHEAD FLOATING ARROW
@@ -2041,10 +2382,10 @@ gpsTip.position.z = -0.22;
 gpsArrowGroup.add(gpsTip);
 
 /* ============================================================
-   6. FIRST-PERSON COCKPIT + PLAYER HANDS/ARMS (6 Vehicles)
+   6. FIRST-PERSON VEHICLE CHASSIS, BRAKE LEVERS, PEDALS & HANDS
    ============================================================ */
 const cockpitRoot = new THREE.Group();
-camera.add(cockpitRoot);
+playerVehicleGroup.add(cockpitRoot);
 
 let activeCockpit = null;
 let steerVisualObj = null;
@@ -2052,17 +2393,35 @@ let steerVisualAxis = "z"; // "y" for handlebars, "z" for steering wheels
 let exhaustSmokeTimer = 0;
 let speedGaugeFill = null;
 let cargoBagPreview = null;
+let brakeLeverL = null;
+let brakeLeverR = null;
+let brakePedalMesh = null;
+let gasPedalMesh = null;
+let gearStickObj = null;
+let frontWheelObj = null;
+let brakeLampMat = null;
+let handFingersL = null;
+let handFingersR = null;
+let throttleGripR = null;
 
-function makeHand(x, y, z, sleeveHex, gloved = false) {
+function makeHand(x, y, z, sleeveHex, gloved = false, withFingers = false) {
   const g = new THREE.Group();
   const skinMat = new THREE.MeshLambertMaterial({ color: gloved ? 0x1e293b : 0xc68655 });
   const sleeveMat = new THREE.MeshLambertMaterial({ color: sleeveHex });
 
   // Palm/fist
-  const fist = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.075, 0.115), skinMat);
+  const fist = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.072, 0.11), skinMat);
   g.add(fist);
 
-  // Forearm stretching back toward player shoulder
+  // Articulated front fingers (squeeze brake lever on bike/bicycle!)
+  let fingers = null;
+  if (withFingers) {
+    fingers = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.032, 0.075), skinMat);
+    fingers.position.set(0, 0.015, -0.065);
+    g.add(fingers);
+  }
+
+  // Forearm stretching back toward driver shoulder
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.42, 8), skinMat);
   arm.rotation.x = Math.PI / 2 + 0.28;
   arm.position.set(x > 0 ? 0.05 : -0.05, -0.09, 0.22);
@@ -2075,7 +2434,7 @@ function makeHand(x, y, z, sleeveHex, gloved = false) {
   g.add(sleeve);
 
   g.position.set(x, y, z);
-  return g;
+  return { group: g, fingers };
 }
 
 function buildCockpit(vehicle) {
@@ -2086,24 +2445,48 @@ function buildCockpit(vehicle) {
   steerVisualObj = null;
   speedGaugeFill = null;
   cargoBagPreview = null;
+  brakeLeverL = null;
+  brakeLeverR = null;
+  brakePedalMesh = null;
+  gasPedalMesh = null;
+  gearStickObj = null;
+  frontWheelObj = null;
+  brakeLampMat = null;
+  handFingersL = null;
+  handFingersR = null;
+  throttleGripR = null;
 
   const root = new THREE.Group();
   const darkMetal = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.78, roughness: 0.22 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.78, roughness: 0.22 });
   const rubber = new THREE.MeshLambertMaterial({ color: 0x0f172a });
   const accentMat = new THREE.MeshLambertMaterial({ color: vehicle.color });
+  const eyeH = vehicle.eyeHeight;
 
   if (vehicle.id === "bicycle") {
     const barGroup = new THREE.Group();
-    barGroup.position.set(0, -0.46, -0.92);
+    barGroup.position.set(0, eyeH - 0.45, -0.88);
 
-    // Stem
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.38, 8), darkMetal);
-    stem.position.set(0, -0.19, 0.02);
+    // Stem + head tube
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.42, 8), darkMetal);
+    stem.position.set(0, -0.20, 0.02);
     barGroup.add(stem);
 
-    // Curved handlebar tube
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.88, 10), chrome);
+    // Front forks & rolling front tire peeking below!
+    [-0.08, 0.08].forEach(fx => {
+      const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.62, 6), accentMat);
+      fork.position.set(fx, -0.58, -0.14);
+      fork.rotation.x = 0.25;
+      barGroup.add(fork);
+    });
+    const frontTire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 8, 20), rubber);
+    frontTire.rotation.y = Math.PI / 2;
+    frontTire.position.set(0, -0.86, -0.26);
+    barGroup.add(frontTire);
+    frontWheelObj = frontTire;
+
+    // Handlebar crossbar
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.90, 10), chrome);
     bar.rotation.z = Math.PI / 2;
     barGroup.add(bar);
 
@@ -2111,10 +2494,31 @@ function buildCockpit(vehicle) {
     const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.19, 10), rubber);
     gripL.rotation.z = Math.PI / 2; gripL.position.x = -0.39; barGroup.add(gripL);
     const gripR = gripL.clone(); gripR.position.x = 0.39; barGroup.add(gripR);
+    throttleGripR = gripR;
+
+    // Visible Aluminum Brake Levers (squeeze inward when braking!)
+    const leverMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.7, roughness: 0.25 });
+    const lPivot = new THREE.Group();
+    lPivot.position.set(-0.27, -0.015, -0.04);
+    const lBlade = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat);
+    lBlade.position.set(-0.085, 0, -0.035);
+    lBlade.rotation.y = 0.18;
+    lPivot.add(lBlade);
+    barGroup.add(lPivot);
+    brakeLeverL = lPivot;
+
+    const rPivot = new THREE.Group();
+    rPivot.position.set(0.27, -0.015, -0.04);
+    const rBlade = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat);
+    rBlade.position.set(0.085, 0, -0.035);
+    rBlade.rotation.y = -0.18;
+    rPivot.add(rBlade);
+    barGroup.add(rPivot);
+    brakeLeverR = rPivot;
 
     // Brass bell on left
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 }));
-    bell.position.set(-0.22, 0.045, 0);
+    bell.position.set(-0.21, 0.045, 0);
     barGroup.add(bell);
 
     // Front wire basket peeking ahead
@@ -2128,21 +2532,55 @@ function buildCockpit(vehicle) {
     cargoBagPreview.visible = false;
     barGroup.add(cargoBagPreview);
 
-    // Hands & arms gripping handlebar
-    barGroup.add(makeHand(-0.37, 0.02, 0.04, 0x0d9488, false));
-    barGroup.add(makeHand(0.37, 0.02, 0.04, 0x0d9488, false));
+    // Hands & arms gripping handlebar + fingers reaching over brake levers
+    const hL = makeHand(-0.37, 0.02, 0.04, 0x0d9488, false, true);
+    const hR = makeHand(0.37, 0.02, 0.04, 0x0d9488, false, true);
+    barGroup.add(hL.group);
+    barGroup.add(hR.group);
+    handFingersL = hL.fingers;
+    handFingersR = hR.fingers;
 
     root.add(barGroup);
+
+    // Rear bicycle frame + saddle + rear carrier rack (visible when looking behind!)
+    const frameBar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 8), accentMat);
+    frameBar.rotation.x = Math.PI / 2 - 0.12;
+    frameBar.position.set(0, eyeH - 0.72, -0.35);
+    root.add(frameBar);
+
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.32), rubber);
+    saddle.position.set(0, eyeH - 0.56, 0.06);
+    root.add(saddle);
+
+    const rearRack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.48), darkMetal);
+    rearRack.position.set(0, eyeH - 0.68, 0.52);
+    root.add(rearRack);
+
+    const rearTire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 8, 18), rubber);
+    rearTire.rotation.y = Math.PI / 2;
+    rearTire.position.set(0, 0.36, 0.62);
+    root.add(rearTire);
+
     steerVisualObj = barGroup;
     steerVisualAxis = "y";
   } else if (vehicle.id === "motorcycle") {
     const bikeGroup = new THREE.Group();
-    bikeGroup.position.set(0, -0.48, -0.96);
+    bikeGroup.position.set(0, eyeH - 0.46, -0.92);
 
-    // Sport fairing
+    // Sport fairing + front wheel mudguard
     const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.34), accentMat);
     cowl.position.set(0, -0.08, -0.24);
     bikeGroup.add(cowl);
+
+    const fender = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.48), accentMat);
+    fender.position.set(0, -0.48, -0.36);
+    bikeGroup.add(fender);
+
+    const frontTire = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.065, 8, 18), rubber);
+    frontTire.rotation.y = Math.PI / 2;
+    frontTire.position.set(0, -0.78, -0.36);
+    bikeGroup.add(frontTire);
+    frontWheelObj = frontTire;
 
     // Tinted mini windscreen
     const shield = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.03), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45 }));
@@ -2150,8 +2588,8 @@ function buildCockpit(vehicle) {
     shield.position.set(0, 0.14, -0.28);
     bikeGroup.add(shield);
 
-    // Digital speed cluster
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.06), rubber);
+    // Digital speed cluster + brake warning lamp
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.06), rubber);
     dash.rotation.x = -0.35;
     dash.position.set(0, 0.02, -0.10);
     bikeGroup.add(dash);
@@ -2160,40 +2598,83 @@ function buildCockpit(vehicle) {
     speedGaugeFill.position.set(0, 0.03, -0.065);
     bikeGroup.add(speedGaugeFill);
 
-    // Handlebar + gloved hands
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.86, 10), darkMetal);
+    brakeLampMat = new THREE.MeshBasicMaterial({ color: 0x331111 });
+    const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, 0.01), brakeLampMat);
+    bLamp.position.set(0.10, -0.01, -0.065);
+    bikeGroup.add(bLamp);
+
+    // Handlebar + Clutch & Front Brake Levers
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.88, 10), darkMetal);
     bar.rotation.z = Math.PI / 2;
     bikeGroup.add(bar);
 
     const gL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 10), rubber);
     gL.rotation.z = Math.PI / 2; gL.position.x = -0.38; bikeGroup.add(gL);
     const gR = gL.clone(); gR.position.x = 0.38; bikeGroup.add(gR);
+    throttleGripR = gR;
+
+    const lPivot = new THREE.Group();
+    lPivot.position.set(-0.27, -0.015, -0.045);
+    const lBlade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.032), chrome);
+    lBlade.position.set(-0.09, 0, -0.04);
+    lBlade.rotation.y = 0.18;
+    lPivot.add(lBlade);
+    bikeGroup.add(lPivot);
+    brakeLeverL = lPivot;
+
+    const rPivot = new THREE.Group();
+    rPivot.position.set(0.27, -0.015, -0.045);
+    const rBlade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.032), chrome);
+    rBlade.position.set(0.09, 0, -0.04);
+    rBlade.rotation.y = -0.18;
+    rPivot.add(rBlade);
+    bikeGroup.add(rPivot);
+    brakeLeverR = rPivot;
 
     // Side mirrors
     [-0.44, 0.44].forEach(mx => {
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6), darkMetal);
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), darkMetal);
       stalk.position.set(mx, 0.14, -0.12);
       stalk.rotation.z = mx < 0 ? 0.35 : -0.35;
       bikeGroup.add(stalk);
-      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.02), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.095, 0.025), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
       mir.position.set(mx * 1.15, 0.24, -0.12);
       bikeGroup.add(mir);
     });
 
-    bikeGroup.add(makeHand(-0.36, 0.02, 0.04, 0xdc2626, true));
-    bikeGroup.add(makeHand(0.36, 0.02, 0.04, 0xdc2626, true));
+    const hL = makeHand(-0.36, 0.02, 0.04, 0xdc2626, true, true);
+    const hR = makeHand(0.36, 0.02, 0.04, 0xdc2626, true, true);
+    bikeGroup.add(hL.group);
+    bikeGroup.add(hR.group);
+    handFingersL = hL.fingers;
+    handFingersR = hR.fingers;
 
     root.add(bikeGroup);
+
+    // Fuel tank + Seat + Rear Delivery Thermal Box (visible when looking down/behind!)
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.54), accentMat);
+    tank.position.set(0, eyeH - 0.64, -0.45);
+    root.add(tank);
+
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.68), rubber);
+    seat.position.set(0, eyeH - 0.62, 0.14);
+    root.add(seat);
+
+    cargoBagPreview = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.42), new THREE.MeshLambertMaterial({ color: 0xe85d04 }));
+    cargoBagPreview.position.set(0, eyeH - 0.36, 0.66);
+    cargoBagPreview.visible = false;
+    root.add(cargoBagPreview);
+
     steerVisualObj = bikeGroup;
     steerVisualAxis = "y";
   } else {
-    // Enclosed Cab Vehicles: Car, Tractor, Truck, Bus
+    // Enclosed Cab Vehicles: Car, Tractor, Truck, Bus (with pedals, gearstick, mirrors & rear cabin!)
     const isTruck = vehicle.id === "truck";
     const isBus = vehicle.id === "bus";
     const isTractor = vehicle.id === "tractor";
 
-    const dashWidth = isBus ? 2.4 : isTruck ? 2.1 : isTractor ? 1.0 : 1.85;
-    const dashY = isTractor ? -0.56 : -0.50;
+    const dashWidth = isBus ? 2.4 : isTruck ? 2.1 : isTractor ? 1.05 : 1.85;
+    const dashY = eyeH + (isTractor ? -0.56 : -0.50);
     const dashZ = isBus ? -1.06 : isTruck ? -1.04 : -1.00;
 
     // Dashboard
@@ -2204,75 +2685,169 @@ function buildCockpit(vehicle) {
     dash.position.set(0, dashY, dashZ - 0.18);
     root.add(dash);
 
+    // Visible Footwell Brake & Gas Pedals (look down or watch them animate when pressing Brake/Gas!)
+    const pedalY = eyeH - 0.92;
+    const pedalZ = dashZ + 0.08;
+    const brakePad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.03), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+    brakePad.position.set(-0.11, pedalY, pedalZ);
+    brakePad.rotation.x = -0.35;
+    root.add(brakePad);
+    brakePedalMesh = brakePad;
+
+    const gasPad = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.03), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+    gasPad.position.set(0.11, pedalY - 0.02, pedalZ);
+    gasPad.rotation.x = -0.42;
+    root.add(gasPad);
+    gasPedalMesh = gasPad;
+
+    // Center Console & Animated Gear Shifter Lever
+    const stickPivot = new THREE.Group();
+    stickPivot.position.set(0.32, dashY - 0.14, dashZ + 0.24);
+    const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.26, 8), chrome);
+    stickShaft.position.y = 0.13;
+    stickPivot.add(stickShaft);
+    const stickKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), rubber);
+    stickKnob.position.y = 0.26;
+    stickPivot.add(stickKnob);
+    root.add(stickPivot);
+    gearStickObj = stickPivot;
+
     // Colorful hood peeking out for Car & Tractor
     if (vehicle.id === "car") {
       const hood = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.35), accentMat);
-      hood.position.set(0, -0.56, -1.95);
+      hood.position.set(0, eyeH - 0.56, -1.95);
       root.add(hood);
     } else if (isTractor) {
       const hood = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 1.65), accentMat);
-      hood.position.set(0, -0.56, -2.0);
+      hood.position.set(0, eyeH - 0.56, -2.0);
       root.add(hood);
-      // Iconic vertical exhaust pipe!
+      // Iconic vertical exhaust pipe + big front wheel fenders!
       const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.15, 8), darkMetal);
-      exhaust.position.set(0.38, 0.05, -2.15);
+      exhaust.position.set(0.38, eyeH + 0.05, -2.15);
       root.add(exhaust);
     }
 
-    // A-Pillars framing windshield
+    // A-Pillars + Side Roof Rails + Rear Pillars (creates full 360° cabin interior!)
     const pillarX = isBus ? 1.16 : isTruck ? 1.02 : isTractor ? 0.72 : 0.90;
+    const bodyMat = new THREE.MeshLambertMaterial({ color: isBus ? 0x0f766e : isTruck ? 0xb45309 : isTractor ? 0x166534 : 0x1e293b });
+
     [-pillarX, pillarX].forEach(px => {
+      // Front A-pillar
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.085, 1.45, 0.085), darkMetal);
-      p.position.set(px, 0.15, dashZ - 0.18);
+      p.position.set(px, eyeH + 0.15, dashZ - 0.18);
       p.rotation.z = isTractor ? 0 : (px < 0 ? -0.14 : 0.14);
       root.add(p);
+
+      // Door Sill / Window Armrest
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 1.85), bodyMat);
+      sill.position.set(px * 1.02, eyeH - 0.42, -0.15);
+      root.add(sill);
+
+      // Rear B/C-pillar
+      const rp = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.35, 0.14), darkMetal);
+      rp.position.set(px * 1.02, eyeH + 0.12, 0.72);
+      root.add(rp);
+
+      // Side Mirror with glass face!
+      const mirArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.03), darkMetal);
+      mirArm.position.set(px + (px < 0 ? -0.10 : 0.10), eyeH + 0.02, dashZ - 0.22);
+      root.add(mirArm);
+      const mirHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, isTruck || isBus ? 0.32 : 0.14, 0.05), darkMetal);
+      mirHousing.position.set(px + (px < 0 ? -0.18 : 0.18), eyeH + 0.02, dashZ - 0.24);
+      mirHousing.rotation.y = px < 0 ? 0.24 : -0.24;
+      root.add(mirHousing);
+      const mirGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.13, isTruck || isBus ? 0.28 : 0.11), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+      mirGlass.position.set(0, 0, 0.028);
+      mirHousing.add(mirGlass);
     });
 
-    // External side mirrors for Truck / Bus
-    if (isTruck || isBus) {
-      [-pillarX - 0.14, pillarX + 0.14].forEach(mx => {
-        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.04), darkMetal);
-        mir.position.set(mx, 0.04, dashZ - 0.25);
-        root.add(mir);
+    // Overhead roof frame + interior rearview mirror
+    const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(pillarX * 2.05, 0.07, 1.95), darkMetal);
+    roofPanel.position.set(0, eyeH + 0.78, -0.15);
+    root.add(roofPanel);
+
+    const rearViewMir = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.075, 0.03), rubber);
+    rearViewMir.position.set(0, eyeH + 0.56, dashZ - 0.10);
+    root.add(rearViewMir);
+
+    // Rear Cab Wall / Seats / Cargo Bed (visible when looking behind!)
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.75, 0.14), rubber);
+    seatBack.position.set(0, eyeH - 0.35, 0.36);
+    root.add(seatBack);
+
+    if (isBus) {
+      // Bus passenger seats behind driver!
+      for (let r = 1; r <= 3; r++) {
+        [-0.65, 0.65].forEach(sx => {
+          const ps = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, 0.45), new THREE.MeshLambertMaterial({ color: 0x0ea5e9 }));
+          ps.position.set(sx, eyeH - 0.42, 0.8 + r * 1.15);
+          root.add(ps);
+        });
+      }
+    } else if (isTruck) {
+      // Truck rear cargo box behind cab
+      const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.4, 2.8), accentMat);
+      cargoBox.position.set(0, eyeH - 0.15, 2.45);
+      root.add(cargoBox);
+    } else if (isTractor) {
+      // Big tractor rear mudguards flanking driver!
+      [-0.85, 0.85].forEach(fx => {
+        const fender = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 1.1), accentMat);
+        fender.position.set(fx, eyeH - 0.48, 0.25);
+        root.add(fender);
       });
+    } else {
+      // Private Car rear seats + parcel shelf
+      const rearBench = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 0.45), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+      rearBench.position.set(0, eyeH - 0.42, 1.15);
+      root.add(rearBench);
     }
 
-    // Center dash glowing cluster bar
-    const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.04), rubber);
+    // Delivery parcel on passenger/rear area when carrying order!
+    cargoBagPreview = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.34), new THREE.MeshLambertMaterial({ color: 0xe85d04 }));
+    cargoBagPreview.position.set(isTractor ? 0 : 0.48, eyeH - 0.32, isTractor ? 0.65 : 0.05);
+    cargoBagPreview.visible = false;
+    root.add(cargoBagPreview);
+
+    // Center dash glowing cluster + brake indicator light
+    const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.04), rubber);
     cluster.position.set(0, dashY + 0.20, dashZ - 0.04);
     root.add(cluster);
     speedGaugeFill = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.01), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    speedGaugeFill.position.set(0, dashY + 0.20, dashZ - 0.015);
+    speedGaugeFill.position.set(-0.03, dashY + 0.20, dashZ - 0.015);
     root.add(speedGaugeFill);
+
+    brakeLampMat = new THREE.MeshBasicMaterial({ color: 0x331111 });
+    const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.01), brakeLampMat);
+    bLamp.position.set(0.15, dashY + 0.20, dashZ - 0.015);
+    root.add(bLamp);
 
     // Steering Wheel Assembly
     const wheelGroup = new THREE.Group();
-    wheelGroup.position.set(0, isBus ? -0.40 : isTruck ? -0.39 : -0.36, isBus ? -0.82 : -0.78);
-    if (isBus || isTruck) wheelGroup.rotation.x = 0.55; // flatter bus/truck angle
+    wheelGroup.position.set(0, eyeH + (isBus ? -0.40 : isTruck ? -0.39 : -0.36), isBus ? -0.82 : -0.78);
+    if (isBus || isTruck) wheelGroup.rotation.x = 0.55;
     else if (isTractor) wheelGroup.rotation.x = 0.42;
 
     const wheelRadius = isBus ? 0.30 : isTruck ? 0.28 : isTractor ? 0.26 : 0.23;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(wheelRadius, 0.026, 8, 22), rubber);
     wheelGroup.add(rim);
 
-    // Red top-center stripe marker so rotation is super clear!
+    // Red top-center stripe marker
     const marker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.056), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
     marker.position.set(0, wheelRadius, 0);
     wheelGroup.add(marker);
 
-    // Spokes
+    // Spokes + Hub
     const sp1 = new THREE.Mesh(new THREE.BoxGeometry(wheelRadius * 1.9, 0.036, 0.024), darkMetal);
     wheelGroup.add(sp1);
     const sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, wheelRadius, 0.024), darkMetal);
     sp2.position.y = -wheelRadius * 0.48;
     wheelGroup.add(sp2);
 
-    // Center hub
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12), accentMat);
     hub.rotation.x = Math.PI / 2;
     wheelGroup.add(hub);
 
-    // Tractor yellow spinner knob
     if (isTractor) {
       const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.08, 8), new THREE.MeshLambertMaterial({ color: 0xfbbf24 }));
       knob.rotation.x = Math.PI / 2;
@@ -2280,10 +2855,9 @@ function buildCockpit(vehicle) {
       wheelGroup.add(knob);
     }
 
-    // Player Hands gripping wheel at 9 & 3!
     const sleeveHex = isBus ? 0x0f766e : isTruck ? 0xb45309 : isTractor ? 0x166534 : 0x1d4ed8;
-    wheelGroup.add(makeHand(-wheelRadius, 0.0, 0.04, sleeveHex, isTruck));
-    wheelGroup.add(makeHand(wheelRadius, 0.0, 0.04, sleeveHex, isTruck));
+    wheelGroup.add(makeHand(-wheelRadius, 0.0, 0.04, sleeveHex, isTruck, false).group);
+    wheelGroup.add(makeHand(wheelRadius, 0.0, 0.04, sleeveHex, isTruck, false).group);
 
     root.add(wheelGroup);
     steerVisualObj = wheelGroup;
@@ -2535,16 +3109,32 @@ const MEALS = [
 let gameState = "menu"; // "menu" | "playing" | "paused"
 let currentVehicle = getVehicleById(save.selected);
 
-// Player physics
+// Player physics + realistic multi-gear transmission + 360° head-look
 const player = {
   x: -33.5,
   z: -8,
   heading: 0, // 0 faces -Z
   speed: 0,
   steer: 0,
-  wheelAngle: 0,
+  gear: "N",
+  rpm: 0.16,
+  suspPitch: 0,
+  suspRoll: 0,
   shake: 0,
   bobTime: 0
+};
+
+const headLook = {
+  yaw: 0,
+  pitch: 0,
+  targetYaw: 0,
+  targetPitch: 0,
+  lookLeftHold: false,
+  lookRightHold: false,
+  lookBackToggle: false,
+  dragId: null,
+  lastX: 0,
+  lastY: 0
 };
 
 // Controls state
@@ -2552,12 +3142,14 @@ const input = { left: false, right: false, gas: false, brake: false };
 
 // Delivery mission state
 let incomingOrder = null;
-let activeOrder = null;    // { id, meal, house, phase: "pickup"|"dropoff", reward, distEst, acceptTime }
+let activeOrder = null;    // { id, meal, customer, house, phase: "pickup"|"dropoff", reward, distEst, acceptTime }
 let nextOrderTimer = 1.6;
-let zoneHoldTimer = 0;
 let ringRepeatTimer = 0;
 let phoneOpen = false;
 let toastTimer = null;
+let confirmPromptPhase = null;
+
+const CUSTOMERS = ["Rahim Mia", "Nusrat Jahan", "Tariq Hasan", "Sadia Akter", "Kamrul Islam", "Farhana Kabir", "Mehedi Hasan", "Tania Sultana"];
 
 function showToast(msg, isSuccess = false, dur = 2600) {
   const el = document.getElementById("toast");
@@ -2571,6 +3163,7 @@ function showToast(msg, isSuccess = false, dur = 2600) {
 function generateOrder() {
   const house = HOUSES[Math.floor(Math.random() * HOUSES.length)];
   const meal = MEALS[Math.floor(Math.random() * MEALS.length)];
+  const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
   const pickupDist = Math.hypot(RESTAURANT.x - player.x, RESTAURANT.z - player.z);
   const dropDist = Math.hypot(house.x - RESTAURANT.x, house.z - RESTAURANT.z);
   const totalDist = Math.round(pickupDist + dropDist);
@@ -2580,6 +3173,7 @@ function generateOrder() {
   incomingOrder = {
     id: Math.floor(1000 + Math.random() * 8999),
     meal,
+    customer,
     house,
     totalDist,
     reward
@@ -2600,13 +3194,54 @@ function acceptOrder() {
     acceptTime: performance.now()
   };
   incomingOrder = null;
-  zoneHoldTimer = 0;
+  confirmPromptPhase = null;
   audio.playPickup();
   haptic("click");
   closePhone();
   updateBeaconTarget();
   updateHudState();
   showToast("Follow the orange GPS arrow to City Restaurant!");
+}
+
+function confirmPickupOrDelivery() {
+  if (!activeOrder) return;
+  if (activeOrder.phase === "pickup") {
+    activeOrder.phase = "dropoff";
+    confirmPromptPhase = null;
+    document.getElementById("deliveryConfirmCard").classList.remove("active");
+    if (cargoBagPreview) cargoBagPreview.visible = true;
+    audio.playPickup();
+    haptic("pickup");
+    updateBeaconTarget();
+    showToast(`📦 Collected! Now deliver to ${activeOrder.customer} at ${activeOrder.house.name}`, true, 3200);
+  } else {
+    const target = getActiveTarget();
+    const elapsedSec = (performance.now() - activeOrder.acceptTime) / 1000;
+    const speedTip = elapsedSec < 52 ? Math.round(activeOrder.reward * 0.2 / 10) * 10 : 0;
+    const totalEarn = activeOrder.reward + speedTip;
+    save.wallet += totalEarn;
+    save.deliveries += 1;
+    persistSave();
+
+    if (target) spawnBurstConfetti(target.x, target.z);
+    audio.playDeliver();
+    haptic("deliver");
+    activeOrder = null;
+    confirmPromptPhase = null;
+    document.getElementById("deliveryConfirmCard").classList.remove("active");
+    if (cargoBagPreview) cargoBagPreview.visible = false;
+    nextOrderTimer = 2.6;
+    updateBeaconTarget();
+    updateHudState();
+    showToast(
+      speedTip > 0
+        ? `✅ ডেলিভারি কনফার্ম! +৳ ${totalEarn} (Speed Tip ৳ ${speedTip})`
+        : `✅ ডেলিভারি কনফার্ম! +৳ ${totalEarn}`,
+      true,
+      3600
+    );
+  }
+  if (phoneOpen) updatePhoneUI();
 }
 
 function skipOrder() {
@@ -2621,7 +3256,8 @@ function skipOrder() {
 function cancelActiveOrder() {
   if (!activeOrder) return;
   activeOrder = null;
-  zoneHoldTimer = 0;
+  confirmPromptPhase = null;
+  document.getElementById("deliveryConfirmCard").classList.remove("active");
   nextOrderTimer = 2.5;
   if (cargoBagPreview) cargoBagPreview.visible = false;
   audio.playClick();
@@ -2937,6 +3573,82 @@ bindHold(document.getElementById("btnRight"), "right");
 bindHold(document.getElementById("btnGas"), "gas");
 bindHold(document.getElementById("btnBrake"), "brake");
 
+document.getElementById("confirmActionBtn").onclick = confirmPickupOrDelivery;
+
+// 360° Free-Look Head Rotation (Touch/Mouse drag anywhere on 3D canvas + Quick Look Buttons)
+function resetHeadLook() {
+  headLook.targetYaw = 0;
+  headLook.targetPitch = 0;
+  headLook.lookBackToggle = false;
+  document.getElementById("lookBackBtn").classList.remove("pressed");
+}
+
+wrap.addEventListener("pointerdown", e => {
+  if (gameState !== "playing" || phoneOpen) return;
+  audio.unlock();
+  headLook.dragId = e.pointerId;
+  headLook.lastX = e.clientX;
+  headLook.lastY = e.clientY;
+});
+window.addEventListener("pointermove", e => {
+  if (headLook.dragId !== e.pointerId || gameState !== "playing") return;
+  const dx = e.clientX - headLook.lastX;
+  const dy = e.clientY - headLook.lastY;
+  headLook.lastX = e.clientX;
+  headLook.lastY = e.clientY;
+  headLook.lookBackToggle = false;
+  document.getElementById("lookBackBtn").classList.remove("pressed");
+  headLook.targetYaw -= dx * 0.0072;
+  // Wrap smoothly across 360 degrees
+  if (headLook.targetYaw > Math.PI) headLook.targetYaw -= Math.PI * 2;
+  if (headLook.targetYaw < -Math.PI) headLook.targetYaw += Math.PI * 2;
+  headLook.targetPitch = Math.max(-0.55, Math.min(0.42, headLook.targetPitch - dy * 0.0052));
+});
+window.addEventListener("pointerup", e => {
+  if (headLook.dragId === e.pointerId) headLook.dragId = null;
+});
+window.addEventListener("pointercancel", e => {
+  if (headLook.dragId === e.pointerId) headLook.dragId = null;
+});
+wrap.addEventListener("dblclick", () => {
+  if (gameState === "playing") resetHeadLook();
+});
+
+const lookLeftBtn = document.getElementById("lookLeftBtn");
+const lookRightBtn = document.getElementById("lookRightBtn");
+const lookBackBtn = document.getElementById("lookBackBtn");
+const lookCenterBtn = document.getElementById("lookCenterBtn");
+
+lookLeftBtn.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  headLook.lookBackToggle = false;
+  lookBackBtn.classList.remove("pressed");
+  headLook.targetYaw = Math.PI * 0.48; // 86° Left
+  headLook.targetPitch = -0.04;
+});
+lookRightBtn.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  headLook.lookBackToggle = false;
+  lookBackBtn.classList.remove("pressed");
+  headLook.targetYaw = -Math.PI * 0.48; // 86° Right
+  headLook.targetPitch = -0.04;
+});
+lookBackBtn.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  headLook.lookBackToggle = !headLook.lookBackToggle;
+  lookBackBtn.classList.toggle("pressed", headLook.lookBackToggle);
+  if (headLook.lookBackToggle) {
+    headLook.targetYaw = Math.PI;
+    headLook.targetPitch = -0.05;
+  } else {
+    resetHeadLook();
+  }
+});
+lookCenterBtn.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  resetHeadLook();
+});
+
 document.getElementById("hornBtn").addEventListener("pointerdown", e => {
   e.preventDefault();
   audio.playHorn(currentVehicle.hornType);
@@ -2963,12 +3675,15 @@ function startGame() {
   haptic("click");
   currentVehicle = getVehicleById(save.selected);
   buildCockpit(currentVehicle);
+  resetHeadLook();
+  headLook.yaw = 0; headLook.pitch = 0;
   gameState = "playing";
   document.getElementById("menuOverlay").classList.add("hidden");
   document.getElementById("pauseOverlay").classList.add("hidden");
   document.getElementById("hud").classList.remove("hidden");
   updateHudState();
   updateBeaconTarget();
+  showToast("ড্র্যাগ করে ৩৬০° ডানে-বামে-পিছনে দেখতে পারবেন!", false, 3200);
   if (!incomingOrder && !activeOrder) nextOrderTimer = 1.4;
 }
 
@@ -2976,6 +3691,8 @@ function openGarageMenu() {
   audio.playClick();
   gameState = "menu";
   phoneOpen = false;
+  confirmPromptPhase = null;
+  document.getElementById("deliveryConfirmCard").classList.remove("active");
   document.getElementById("phoneOverlay").classList.add("hidden");
   document.getElementById("pauseOverlay").classList.add("hidden");
   document.getElementById("hud").classList.add("hidden");
@@ -3005,6 +3722,7 @@ document.getElementById("garageQuickBtn").onclick = openGarageMenu;
 document.getElementById("pauseGarageBtn").onclick = openGarageMenu;
 document.getElementById("unstuckBtn").onclick = () => {
   player.x = -33.5; player.z = -8; player.heading = 0; player.speed = 0;
+  resetHeadLook();
   togglePause();
   showToast("Reset to City Avenue!");
 };
@@ -3022,8 +3740,16 @@ window.addEventListener("keydown", e => {
   if (k === "d" || k === "arrowright") input.right = true;
   if (k === "w" || k === "arrowup") input.gas = true;
   if (k === "s" || k === "arrowdown") input.brake = true;
+  if (k === "q") { headLook.targetYaw = Math.PI * 0.48; }
+  if (k === "e") { headLook.targetYaw = -Math.PI * 0.48; }
+  if (k === "b") {
+    headLook.lookBackToggle = !headLook.lookBackToggle;
+    headLook.targetYaw = headLook.lookBackToggle ? Math.PI : 0;
+  }
+  if (k === "c") resetHeadLook();
   if (k === "h" || k === " ") audio.playHorn(currentVehicle.hornType);
   if (k === "p" && gameState === "playing") togglePhone();
+  if (k === "enter" && confirmPromptPhase) confirmPickupOrDelivery();
   if (k === "escape" && (gameState === "playing" || gameState === "paused")) {
     if (phoneOpen) closePhone(); else togglePause();
   }
@@ -3159,6 +3885,14 @@ function updateTraffic(dt) {
       if (tc.mesh.position.z > 98) { tc.dir = -1; tc.mesh.position.x = tc.road - LANE; tc.mesh.rotation.y = 0; }
       else if (tc.mesh.position.z < -98) { tc.dir = 1; tc.mesh.position.x = tc.road + LANE; tc.mesh.rotation.y = Math.PI; }
     }
+
+    // Play realistic passing street vehicle sounds when traffic drives near player!
+    if (gameState === "playing" && tc.speed > 2.5) {
+      const distToPlayer = Math.hypot(tc.mesh.position.x - player.x, tc.mesh.position.z - player.z);
+      if (distToPlayer < 16) {
+        audio.playPassingTraffic(tc.radius < 1.8, distToPlayer);
+      }
+    }
   }
 }
 
@@ -3207,6 +3941,13 @@ function updateParticles(dt) {
   }
 }
 
+function shortestAngleDiff(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -3232,6 +3973,10 @@ function animate(now) {
     // Cinematic sunlit orbiting view around City Restaurant & Central Avenue
     menuOrbitAngle += dt * 0.14;
     const r = 68;
+    playerVehicleGroup.position.set(0, 0, 0);
+    playerVehicleGroup.rotation.set(0, 0, 0);
+    headRig.position.set(0, 0, 0);
+    headRig.rotation.set(0, 0, 0);
     camera.position.set(
       Math.cos(menuOrbitAngle) * r - 18,
       26 + Math.sin(menuOrbitAngle * 0.7) * 4,
@@ -3244,31 +3989,58 @@ function animate(now) {
   }
 
   cockpitRoot.visible = true;
+  camera.position.set(0, 0, 0);
+  camera.rotation.set(0, 0, 0);
 
   if (gameState === "playing") {
-    // Player Vehicle Physics
+    // Player Vehicle Physics with Realistic Torque, Multi-Gear Shifts & Suspension
     const v = currentVehicle;
     let targetSteer = 0;
     if (input.left) targetSteer += 1;
     if (input.right) targetSteer -= 1;
-    player.steer += (targetSteer - player.steer) * Math.min(1, dt * 8.5);
+    const steerResp = v.id === "bicycle" || v.id === "motorcycle" ? 9.5 : 6.8;
+    player.steer += (targetSteer - player.steer) * Math.min(1, dt * steerResp);
 
+    const prevSpeed = player.speed;
     if (input.gas) {
-      player.speed += v.accel * dt;
+      // Realistic torque curve: brisk low-end pull tapering near top speed
+      const torqueFactor = 1.12 - 0.35 * Math.min(1, Math.max(0, player.speed / v.maxSpeed));
+      player.speed += v.accel * torqueFactor * dt;
     } else if (input.brake) {
       if (player.speed > 0.6) player.speed -= v.brake * dt;
-      else player.speed -= v.accel * 0.45 * dt; // smooth reverse!
+      else player.speed -= v.accel * 0.44 * dt; // smooth reverse
     } else {
-      // Natural friction/coast
-      if (player.speed > 0) player.speed = Math.max(0, player.speed - v.drag * dt * 2.1);
-      else if (player.speed < 0) player.speed = Math.min(0, player.speed + v.drag * dt * 2.6);
+      if (player.speed > 0) player.speed = Math.max(0, player.speed - v.drag * dt * 1.9);
+      else if (player.speed < 0) player.speed = Math.min(0, player.speed + v.drag * dt * 2.4);
     }
-    player.speed = Math.max(-v.maxSpeed * 0.36, Math.min(v.maxSpeed, player.speed));
+    player.speed = Math.max(-v.maxSpeed * 0.35, Math.min(v.maxSpeed, player.speed));
 
-    // Steering responds smoothly to motion (and gently on spot for tight turns)
-    const speedFactor = Math.min(1, Math.abs(player.speed) / 4.2);
+    // Automatic 5-Gear Transmission & RPM calculation
+    const spdRatio = Math.abs(player.speed) / v.maxSpeed;
+    let gear = "N";
+    let rpm = 0.16;
+    if (player.speed < -0.3) {
+      gear = "R";
+      rpm = 0.25 + Math.min(0.8, (Math.abs(player.speed) / (v.maxSpeed * 0.35)) * 0.72);
+    } else if (player.speed > 0.35) {
+      const thresholds = [0.20, 0.42, 0.65, 0.85, 1.05];
+      let gIdx = 0;
+      while (gIdx < 4 && spdRatio > thresholds[gIdx]) gIdx++;
+      gear = String(gIdx + 1);
+      const low = gIdx === 0 ? 0 : thresholds[gIdx - 1] * 0.72;
+      const high = thresholds[gIdx];
+      rpm = 0.28 + Math.min(0.75, ((spdRatio - low) / (high - low)) * 0.72);
+    } else if (input.gas) {
+      rpm = 0.55;
+    }
+    player.gear = gear;
+    player.rpm += (rpm - player.rpm) * Math.min(1, dt * 10);
+
+    // Steering responds smoothly to speed (agile in tight turns, stable at high speed)
+    const speedFactor = Math.min(1, Math.abs(player.speed) / 4.0);
+    const highSpeedStability = 1.0 - 0.24 * Math.min(1, spdRatio);
     const reverseSign = player.speed >= -0.05 ? 1 : -1;
-    player.heading += player.steer * v.turnRate * (0.18 + 0.82 * speedFactor) * reverseSign * dt;
+    player.heading += player.steer * v.turnRate * (0.16 + 0.84 * speedFactor) * highSpeedStability * reverseSign * dt;
 
     const fx = -Math.sin(player.heading);
     const fz = -Math.cos(player.heading);
@@ -3280,30 +4052,28 @@ function animate(now) {
     player.z = col.z;
     if (col.hit && Math.abs(player.speed) > 3.2) {
       player.speed *= -0.22;
-      player.shake = 0.22;
+      player.shake = 0.24;
       bumpFlashTimer = 0.16;
       audio.playBump();
       haptic("bump");
     }
 
-    // Visual bump flash
+    // Visual bump flash & speed vignette
     if (bumpFlashTimer > 0) {
       bumpFlashTimer -= dt;
       document.getElementById("bumpFx").style.opacity = String(Math.max(0, bumpFlashTimer * 5));
     } else {
       document.getElementById("bumpFx").style.opacity = "0";
     }
-
-    // Speed lines & subtle FOV kick
-    const spdRatio = Math.abs(player.speed) / v.maxSpeed;
     document.getElementById("speedFx").style.opacity = spdRatio > 0.72 ? String((spdRatio - 0.72) * 2.5) : "0";
+
     const baseFov = window.innerWidth < window.innerHeight ? 76 : 66;
     const wantFov = baseFov + spdRatio * 7.5;
     camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
 
-    // Engine Audio
-    audio.updateEngine(spdRatio, v, true);
+    // Multi-layered Vehicle & Street Audio
+    audio.updateEngine(spdRatio, v, true, player.rpm, input.brake, player.speed < -0.3, player.speed);
 
     // Tractor diesel exhaust smoke puffs
     if (v.id === "tractor") {
@@ -3319,111 +4089,123 @@ function animate(now) {
       }
     }
 
-    // Head bob & cockpit animation
-    player.bobTime += dt * (2.5 + Math.abs(player.speed) * 0.7);
+    // Suspension squat/dive/body-roll on the vehicle chassis!
+    const accelG = (player.speed - prevSpeed) / Math.max(0.008, dt);
+    const targetSuspPitch = Math.max(-0.045, Math.min(0.04, accelG * 0.0028));
+    const targetSuspRoll = player.steer * v.leanAmount * Math.min(1, Math.abs(player.speed) / 4.5);
+    player.suspPitch += (targetSuspPitch - player.suspPitch) * Math.min(1, dt * 9);
+    player.suspRoll += (targetSuspRoll - player.suspRoll) * Math.min(1, dt * 9);
+
+    player.bobTime += dt * (2.5 + Math.abs(player.speed) * 0.72);
     const bobY = Math.sin(player.bobTime) * v.bobAmp * Math.min(1, Math.abs(player.speed) / 4);
     player.shake = Math.max(0, player.shake - dt * 1.1);
     const shakeX = (Math.random() - 0.5) * player.shake * 0.25;
     const shakeY = (Math.random() - 0.5) * player.shake * 0.25;
 
-    camera.position.set(player.x + shakeX, v.eyeHeight + bobY + shakeY, player.z);
-    camera.rotation.order = "YXZ";
-    camera.rotation.y = player.heading;
-    camera.rotation.x = input.brake && player.speed > 2 ? -0.022 : (input.gas ? 0.012 : 0);
-    camera.rotation.z = player.steer * v.leanAmount * Math.min(1, Math.abs(player.speed) / 5);
+    playerVehicleGroup.position.set(player.x + shakeX, shakeY, player.z);
+    playerVehicleGroup.rotation.order = "YXZ";
+    playerVehicleGroup.rotation.y = player.heading;
+    playerVehicleGroup.rotation.x = player.suspPitch;
+    playerVehicleGroup.rotation.z = player.suspRoll;
 
-    // Steering Wheel / Handlebar + Hands rotation
+    // Smooth 360° Driver Head Rotation (Left, Right, Behind, Up/Down!)
+    headLook.yaw += shortestAngleDiff(headLook.targetYaw, headLook.yaw) * Math.min(1, dt * 12);
+    headLook.pitch += (headLook.targetPitch - headLook.pitch) * Math.min(1, dt * 12);
+    headRig.position.set(0, v.eyeHeight + bobY, 0);
+    headRig.rotation.order = "YXZ";
+    headRig.rotation.y = headLook.yaw;
+    headRig.rotation.x = headLook.pitch;
+
+    document.getElementById("lookCenterBtn").classList.toggle("show", Math.abs(headLook.yaw) > 0.16 || Math.abs(headLook.pitch) > 0.12);
+
+    // Steering Wheel / Handlebar + Hands + Visible Brake Levers & Pedals animation!
     if (steerVisualObj) {
       if (steerVisualAxis === "y") {
         steerVisualObj.rotation.y = player.steer * 0.48;
         steerVisualObj.rotation.z = -player.steer * 0.14;
       } else {
-        steerVisualObj.rotation.z = player.steer * 1.25;
+        steerVisualObj.rotation.z = player.steer * 1.45;
       }
     }
-
-    // Live dashboard gauge fill
+    if (frontWheelObj) {
+      frontWheelObj.rotation.z -= player.speed * dt * 2.5;
+    }
+    if (brakeLeverL && brakeLeverR) {
+      const pull = input.brake ? 0.34 : 0;
+      brakeLeverL.rotation.y = -pull;
+      brakeLeverR.rotation.y = pull;
+    }
+    if (handFingersL && handFingersR) {
+      const squeeze = input.brake ? -0.025 : 0;
+      handFingersL.position.z = -0.065 - squeeze;
+      handFingersR.position.z = -0.065 - squeeze;
+    }
+    if (throttleGripR) {
+      throttleGripR.rotation.x = input.gas ? -0.22 : 0;
+    }
+    if (brakePedalMesh) {
+      brakePedalMesh.rotation.x = input.brake ? -0.68 : -0.35;
+      brakePedalMesh.position.z = (v.id === "bus" ? -1.06 : v.id === "truck" ? -1.04 : -1.00) + (input.brake ? 0.04 : 0.08);
+    }
+    if (gasPedalMesh) {
+      gasPedalMesh.rotation.x = input.gas ? -0.72 : -0.42;
+      gasPedalMesh.position.z = (v.id === "bus" ? -1.06 : v.id === "truck" ? -1.04 : -1.00) + (input.gas ? 0.04 : 0.08);
+    }
+    if (gearStickObj) {
+      const gShift = gear === "R" ? 0.25 : gear === "N" ? 0 : (parseInt(gear, 10) % 2 === 1 ? -0.22 : 0.20);
+      gearStickObj.rotation.x += (gShift - gearStickObj.rotation.x) * Math.min(1, dt * 10);
+    }
+    if (brakeLampMat) {
+      brakeLampMat.color.setHex(input.brake ? 0xff2222 : 0x331111);
+    }
     if (speedGaugeFill) {
-      speedGaugeFill.scale.x = Math.max(0.08, Math.min(1, spdRatio));
-      speedGaugeFill.material.color.setHex(spdRatio > 0.8 ? 0xef4444 : 0x22c55e);
+      speedGaugeFill.scale.x = Math.max(0.08, Math.min(1, player.rpm));
+      speedGaugeFill.material.color.setHex(player.rpm > 0.82 ? 0xef4444 : 0x22c55e);
     }
 
-    // 3D Floating GPS Chevron pointing toward active target!
+    // 3D Floating GPS Chevron pointing accurately toward active target even while looking around!
     const target = getActiveTarget();
+    const confirmCard = document.getElementById("deliveryConfirmCard");
     if (target) {
       gpsArrowGroup.visible = true;
       const worldAngle = Math.atan2(-(target.x - player.x), -(target.z - player.z));
-      gpsArrowGroup.rotation.y = worldAngle - player.heading;
+      gpsArrowGroup.rotation.y = worldAngle - player.heading - headLook.yaw;
       gpsArrowGroup.position.y = (window.innerWidth < window.innerHeight ? 0.96 : 0.72) + Math.sin(now * 0.006) * 0.04;
 
       const dist = Math.hypot(target.x - player.x, target.z - player.z);
       document.getElementById("hudDist").textContent = `${Math.round(dist)} m`;
 
-      // Zone Capture (slow down inside 8.5m radius for 0.65s!)
-      const zoneWrap = document.getElementById("zoneProgressWrap");
-      const arc = document.getElementById("zoneArc");
-      if (dist < 8.5) {
-        const kmh = Math.abs(player.speed) * v.speedScale;
-        if (kmh < 20) {
-          zoneHoldTimer += dt;
-          zoneWrap.classList.add("active");
-          const pct = Math.min(1, zoneHoldTimer / 0.65);
-          arc.setAttribute("stroke", activeOrder.phase === "pickup" ? "#ff8c00" : "#10b981");
-          arc.setAttribute("stroke-dashoffset", String(238.76 * (1 - pct)));
-          document.getElementById("zoneLabel").textContent =
-            activeOrder.phase === "pickup" ? "Picking up food…" : "Delivering order…";
-
-          if (zoneHoldTimer >= 0.65) {
-            zoneHoldTimer = 0;
-            zoneWrap.classList.remove("active");
-            if (activeOrder.phase === "pickup") {
-              activeOrder.phase = "dropoff";
-              if (cargoBagPreview) cargoBagPreview.visible = true;
-              audio.playPickup();
-              haptic("pickup");
-              updateBeaconTarget();
-              showToast(`📦 Picked up! Deliver to ${activeOrder.house.name}`, true, 2800);
-            } else {
-              // Delivery Complete!
-              const elapsedSec = (performance.now() - activeOrder.acceptTime) / 1000;
-              const speedTip = elapsedSec < 48 ? Math.round(activeOrder.reward * 0.2 / 10) * 10 : 0;
-              const totalEarn = activeOrder.reward + speedTip;
-              save.wallet += totalEarn;
-              save.deliveries += 1;
-              persistSave();
-
-              spawnBurstConfetti(target.x, target.z);
-              audio.playDeliver();
-              haptic("deliver");
-              activeOrder = null;
-              if (cargoBagPreview) cargoBagPreview.visible = false;
-              nextOrderTimer = 2.8;
-              updateBeaconTarget();
-              updateHudState();
-              showToast(
-                speedTip > 0
-                  ? `✅ Delivered! +৳ ${totalEarn} (incl. ৳ ${speedTip} Speed Tip!)`
-                  : `✅ Delivered! +৳ ${totalEarn}`,
-                true,
-                3400
-              );
-            }
-            if (phoneOpen) updatePhoneUI();
+      // Interactive Pickup / Delivery Confirmation when arriving & slowing down at destination!
+      const kmh = Math.abs(player.speed) * v.speedScale;
+      if (dist < 10.0) {
+        if (kmh < 22) {
+          if (confirmPromptPhase !== activeOrder.phase) {
+            confirmPromptPhase = activeOrder.phase;
+            const isDrop = activeOrder.phase === "dropoff";
+            confirmCard.classList.toggle("dropoff", isDrop);
+            document.getElementById("confirmBadge").textContent = isDrop ? "Customer Location Reached" : "Restaurant Reached";
+            document.getElementById("confirmTitle").textContent = isDrop ? activeOrder.house.name : "City Restaurant";
+            document.getElementById("confirmSub").textContent = isDrop
+              ? `${activeOrder.customer} · ${activeOrder.meal} · ৳ ${activeOrder.reward}`
+              : `Order #${activeOrder.id}: ${activeOrder.meal}`;
+            const btn = document.getElementById("confirmActionBtn");
+            btn.className = "btn " + (isDrop ? "btn-emerald" : "btn-primary");
+            btn.textContent = isDrop ? "✅ ডেলিভারি কনফার্ম করুন" : "📦 অর্ডার পিকআপ করুন";
+            haptic("click");
           }
+          confirmCard.classList.add("active");
         } else {
-          zoneHoldTimer = Math.max(0, zoneHoldTimer - dt * 1.5);
-          zoneWrap.classList.add("active");
-          document.getElementById("zoneLabel").textContent = "Slow down to stop!";
-          arc.setAttribute("stroke-dashoffset", "238.76");
+          confirmCard.classList.remove("active");
         }
       } else {
-        zoneHoldTimer = 0;
-        zoneWrap.classList.remove("active");
+        confirmPromptPhase = null;
+        confirmCard.classList.remove("active");
       }
     } else {
+      confirmPromptPhase = null;
+      confirmCard.classList.remove("active");
       gpsArrowGroup.visible = false;
       document.getElementById("hudDist").textContent = "-- m";
-      document.getElementById("zoneProgressWrap").classList.remove("active");
     }
 
     // Order spawning & gentle reminder ring
@@ -3438,8 +4220,12 @@ function animate(now) {
       }
     }
 
-    // Update live HUD speedometer
+    // Update live HUD speedometer, Gear & RPM Bar
     document.getElementById("speedVal").textContent = String(Math.round(Math.abs(player.speed) * v.speedScale));
+    const gBadge = document.getElementById("gearBadge");
+    gBadge.textContent = player.gear;
+    gBadge.classList.toggle("rev", player.gear === "R");
+    document.getElementById("rpmFill").style.width = `${Math.round(Math.min(100, player.rpm * 100))}%`;
     drawMinimap();
   }
 
