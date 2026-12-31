@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -39,18 +40,34 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.ui.theme.MyApplicationTheme
+import java.util.Locale
 
 private const val PREFS_NAME = "dhaka_dash_prefs"
 private const val KEY_SAVE_JSON = "game_state_v1"
 private const val GAME_ASSET_URL = "file:///android_asset/delivery_game.html"
 
 /**
- * JavaScript bridge exposing persistent SharedPreferences storage and tactile
- * haptic feedback to the self-contained Three.js 3D delivery simulator.
+ * JavaScript bridge exposing persistent SharedPreferences storage, tactile
+ * haptic feedback, and spoken emergency alerts to the Three.js 3D simulator.
  */
 class DeliveryGameBridge(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private var ttsReady = false
+    private var tts: TextToSpeech? = null
+
+    init {
+        try {
+            tts = TextToSpeech(context) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    tts?.language = Locale.US
+                    ttsReady = true
+                }
+            }
+        } catch (_: Exception) {
+            ttsReady = false
+        }
+    }
 
     @JavascriptInterface
     fun loadState(): String {
@@ -65,6 +82,27 @@ class DeliveryGameBridge(private val context: Context) {
     }
 
     @JavascriptInterface
+    fun speakAlert(text: String, pitch: Float, rate: Float) {
+        if (!ttsReady || text.isBlank()) return
+        try {
+            tts?.setPitch(pitch.coerceIn(0.6f, 1.8f))
+            tts?.setSpeechRate(rate.coerceIn(0.6f, 1.8f))
+            tts?.speak(text.take(120), TextToSpeech.QUEUE_FLUSH, null, "dhaka_dash_alert")
+        } catch (_: Exception) {
+            // Safe fallback if TTS service is unavailable
+        }
+    }
+
+    fun release() {
+        try {
+            tts?.stop()
+            tts?.shutdown()
+        } catch (_: Exception) {}
+        tts = null
+        ttsReady = false
+    }
+
+    @JavascriptInterface
     fun haptic(type: String) {
         val vibrator = getVibrator() ?: return
         try {
@@ -73,7 +111,7 @@ class DeliveryGameBridge(private val context: Context) {
                     "deliver" -> VibrationEffect.createWaveform(longArrayOf(0, 40, 45, 85), -1)
                     "ring" -> VibrationEffect.createWaveform(longArrayOf(0, 55, 50, 55), -1)
                     "pickup" -> VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE)
-                    "bump" -> VibrationEffect.createOneShot(70, VibrationEffect.DEFAULT_AMPLITUDE)
+                    "bump" -> VibrationEffect.createOneShot(95, VibrationEffect.DEFAULT_AMPLITUDE)
                     else -> VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE)
                 }
                 vibrator.vibrate(effect)
@@ -81,7 +119,7 @@ class DeliveryGameBridge(private val context: Context) {
                 @Suppress("DEPRECATION")
                 val ms = when (type) {
                     "deliver" -> 110L
-                    "bump" -> 70L
+                    "bump" -> 95L
                     "pickup" -> 45L
                     else -> 18L
                 }
@@ -160,8 +198,11 @@ fun DeliveryGameScreen(activity: ComponentActivity) {
         }
     }
 
+    val bridge = remember(activity) { DeliveryGameBridge(activity.applicationContext) }
+
     DisposableEffect(Unit) {
         onDispose {
+            bridge.release()
             webViewRef?.apply {
                 stopLoading()
                 removeJavascriptInterface("AndroidBridge")
@@ -202,7 +243,7 @@ fun DeliveryGameScreen(activity: ComponentActivity) {
                         displayZoomControls = false
                     }
 
-                    addJavascriptInterface(DeliveryGameBridge(ctx.applicationContext), "AndroidBridge")
+                    addJavascriptInterface(bridge, "AndroidBridge")
 
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
