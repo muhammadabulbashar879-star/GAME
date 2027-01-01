@@ -271,11 +271,11 @@
   .vehicle-scroll::-webkit-scrollbar { display: none; }
 
   .veh-card {
-    flex: 0 0 132px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 2px solid rgba(255, 255, 255, 0.10);
+    flex: 0 0 144px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
-    padding: 10px;
+    padding: 8px 9px 9px;
     text-align: left;
     color: #fff;
     cursor: pointer;
@@ -285,28 +285,56 @@
   .veh-card:active { transform: scale(0.96); }
   .veh-card.selected {
     border-color: var(--accent);
-    background: rgba(255, 122, 0, 0.22);
-    box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.25);
+    background: rgba(255, 122, 0, 0.24);
+    box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.28);
   }
   .veh-card.locked {
-    opacity: 0.86;
+    opacity: 0.88;
   }
-  .veh-emoji {
-    font-size: 28px;
-    line-height: 1;
+  .veh-thumb {
+    width: 100%;
+    height: 66px;
+    border-radius: 11px;
+    background: #fef6e4;
+    overflow: hidden;
     margin-bottom: 6px;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.2);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+  }
+  .veh-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
   .veh-mult {
-    font-size: 10px;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 9px;
     font-weight: 800;
     padding: 2px 6px;
     border-radius: 999px;
-    background: rgba(16, 185, 129, 0.25);
+    background: rgba(15, 23, 42, 0.82);
     color: #6ee7b7;
+    border: 1px solid rgba(110, 231, 183, 0.35);
   }
+  .veh-role {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+    background: rgba(56, 189, 248, 0.22);
+    color: #7dd3fc;
+  }
+  .veh-role.delivery { background: rgba(251, 146, 60, 0.24); color: #fdba74; }
+  .veh-role.passenger { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; }
+  .veh-role.cargo { background: rgba(245, 158, 11, 0.24); color: #fde68a; }
   .veh-name {
     font-size: 13px;
     font-weight: 800;
@@ -1448,7 +1476,7 @@
   <div class="menu-bottom">
     <div class="menu-vehicle-strip">
       <div class="strip-header">
-        <span>Garage · 6 Vehicles</span>
+        <span>Garage · 5 Vehicles</span>
         <span id="menuDeliveries">0 Deliveries</span>
       </div>
       <div class="vehicle-scroll" id="vehicleStrip"></div>
@@ -1508,7 +1536,7 @@
   <!-- Non-blocking On-Screen Incoming Order Popup -->
   <div id="incomingOrderPopup">
     <div class="inc-top">
-      <span class="inc-badge">🔔 নতুন অর্ডার এসেছে!</span>
+      <span class="inc-badge" id="incBadge">🔔 নতুন অর্ডার এসেছে!</span>
       <span class="inc-reward" id="incReward">৳ 320</span>
     </div>
     <div class="inc-meal" id="incMeal">Beef Tehari + Drink</div>
@@ -1707,10 +1735,15 @@ function loadSave() {
     if (!raw) raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      const validIds = ["bicycle", "rickshaw", "cng", "truck", "bus"];
+      const parsedUnlocked = Array.isArray(parsed.unlocked)
+        ? parsed.unlocked.filter(id => validIds.includes(id))
+        : [];
+      const sel = validIds.includes(parsed.selected) ? parsed.selected : defaultSave.selected;
       return {
         wallet: Number.isFinite(parsed.wallet) ? Math.max(0, Math.round(parsed.wallet)) : defaultSave.wallet,
-        unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length ? [...new Set(["bicycle", ...parsed.unlocked])] : [...defaultSave.unlocked],
-        selected: typeof parsed.selected === "string" ? parsed.selected : defaultSave.selected,
+        unlocked: [...new Set(["bicycle", ...parsedUnlocked])],
+        selected: sel,
         deliveries: Number.isFinite(parsed.deliveries) ? parsed.deliveries : 0,
         muted: !!parsed.muted,
         skyMode: ["day", "sunset", "night"].includes(parsed.skyMode) ? parsed.skyMode : "day",
@@ -1757,152 +1790,160 @@ window.__applySafeInsets = function(top, right, bottom, left) {
 const save = loadSave();
 
 /* ============================================================
-   2. VEHICLES CATALOG (6 Distinct Vehicles with Bengali Labels)
+   2. VEHICLES CATALOG (5 Illustrated Vehicles with Role-Specific Jobs)
    ============================================================ */
+const TRUCK_CARD_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 130'>" +
+  "<rect width='240' height='130' fill='#fef6e4'/>" +
+  "<ellipse cx='120' cy='112' rx='95' ry='10' fill='#e6d5b8'/>" +
+  "<rect x='30' y='34' width='112' height='54' rx='6' fill='#0f766e' stroke='#1e293b' stroke-width='4'/>" +
+  "<rect x='40' y='44' width='28' height='22' rx='3' fill='#d97706' stroke='#1e293b' stroke-width='2.5'/>" +
+  "<rect x='74' y='40' width='28' height='26' rx='3' fill='#b45309' stroke='#1e293b' stroke-width='2.5'/>" +
+  "<rect x='108' y='44' width='26' height='22' rx='3' fill='#fbbf24' stroke='#1e293b' stroke-width='2.5'/>" +
+  "<rect x='26' y='74' width='186' height='22' rx='5' fill='#f59e0b' stroke='#1e293b' stroke-width='4'/>" +
+  "<path d='M144 42 H186 L208 66 V94 H144 Z' fill='#ea580c' stroke='#1e293b' stroke-width='4'/>" +
+  "<path d='M154 48 H182 L198 66 H154 Z' fill='#bae6fd' stroke='#1e293b' stroke-width='3'/>" +
+  "<rect x='148' y='33' width='40' height='10' rx='4' fill='#facc15' stroke='#1e293b' stroke-width='3'/>" +
+  "<circle cx='68' cy='98' r='16' fill='#334155' stroke='#1e293b' stroke-width='4'/><circle cx='68' cy='98' r='7' fill='#e2e8f0'/>" +
+  "<circle cx='178' cy='98' r='16' fill='#334155' stroke='#1e293b' stroke-width='4'/><circle cx='178' cy='98' r='7' fill='#e2e8f0'/>" +
+  "</svg>"
+);
+
 const VEHICLES = [
   {
     id: "bicycle",
     name: "Bicycle",
     bn: "সাইকেল",
     emoji: "🚲",
+    thumb: "veh_bicycle.webp",
+    role: "delivery",
+    roleBn: "📦 ডেলিভারি",
     price: 0,
-    maxSpeed: 10.5,      // m/s (~38 km/h visual scaled)
-    speedScale: 2.8,     // displays ~29 km/h
-    accel: 6.2,
-    brake: 11,
+    maxSpeed: 11.2,
+    speedScale: 2.8,
+    accel: 6.6,
+    brake: 11.5,
     turnRate: 2.35,
     drag: 2.0,
     eyeHeight: 1.58,
     radius: 1.0,
     payoutMult: 1.0,
-    speedBar: 24,
+    speedBar: 28,
     handleBar: 98,
     hornType: "bell",
     engineBase: 0,
     engineMax: 0,
     leanAmount: 0.09,
     bobAmp: 0.045,
-    color: "#0ea5e9"
+    color: "#2a9d8f"
   },
   {
-    id: "motorcycle",
-    name: "Motorcycle",
-    bn: "বাইক",
-    emoji: "🏍️",
-    price: 1200,
-    maxSpeed: 22.0,
-    speedScale: 3.3,     // ~73 km/h
-    accel: 14.5,
-    brake: 18,
+    id: "rickshaw",
+    name: "Rickshaw",
+    bn: "রিকশা",
+    emoji: "🛺",
+    thumb: "veh_rickshaw.webp",
+    role: "passenger",
+    roleBn: "🧑 যাত্রী নেওয়া",
+    price: 450,
+    maxSpeed: 12.6,
+    speedScale: 2.85,
+    accel: 7.0,
+    brake: 12.0,
     turnRate: 2.15,
-    drag: 1.4,
-    eyeHeight: 1.52,
-    radius: 1.15,
-    payoutMult: 1.25,
-    speedBar: 78,
+    drag: 1.85,
+    eyeHeight: 1.62,
+    radius: 1.25,
+    payoutMult: 1.35,
+    speedBar: 36,
+    handleBar: 92,
+    hornType: "bell",
+    engineBase: 0,
+    engineMax: 0,
+    leanAmount: 0.05,
+    bobAmp: 0.036,
+    color: "#e11d48"
+  },
+  {
+    id: "cng",
+    name: "CNG Auto",
+    bn: "সিএনজি",
+    emoji: "🛺",
+    thumb: "veh_cng.webp",
+    role: "passenger",
+    roleBn: "🧑 যাত্রী নেওয়া",
+    price: 1400,
+    maxSpeed: 20.0,
+    speedScale: 3.35,
+    accel: 11.8,
+    brake: 17.0,
+    turnRate: 2.05,
+    drag: 1.35,
+    eyeHeight: 1.50,
+    radius: 1.55,
+    payoutMult: 1.7,
+    speedBar: 72,
     handleBar: 86,
-    hornType: "bike",
-    engineBase: 92,
-    engineMax: 290,
-    leanAmount: 0.16,
-    bobAmp: 0.015,
-    color: "#ef4444"
-  },
-  {
-    id: "car",
-    name: "Private Car",
-    bn: "প্রাইভেট কার",
-    emoji: "🚗",
-    price: 3000,
-    maxSpeed: 26.5,
-    speedScale: 3.5,     // ~93 km/h
-    accel: 13.0,
-    brake: 20,
-    turnRate: 1.72,
-    drag: 1.15,
-    eyeHeight: 1.42,
-    radius: 1.9,
-    payoutMult: 1.5,
-    speedBar: 96,
-    handleBar: 72,
-    hornType: "car",
-    engineBase: 58,
-    engineMax: 165,
-    leanAmount: 0.03,
-    bobAmp: 0.008,
-    color: "#2563eb"
-  },
-  {
-    id: "tractor",
-    name: "Tractor",
-    bn: "ট্রাক্টর",
-    emoji: "🚜",
-    price: 5500,
-    maxSpeed: 14.0,
-    speedScale: 3.3,     // ~46 km/h
-    accel: 9.8,
-    brake: 15,
-    turnRate: 1.65,
-    drag: 1.7,
-    eyeHeight: 2.38,
-    radius: 2.1,
-    payoutMult: 1.8,
-    speedBar: 45,
-    handleBar: 58,
-    hornType: "tractor",
-    engineBase: 36,
-    engineMax: 92,
-    leanAmount: 0.015,
-    bobAmp: 0.025,
-    color: "#16a34a"
+    hornType: "cng",
+    engineBase: 76,
+    engineMax: 210,
+    leanAmount: 0.05,
+    bobAmp: 0.018,
+    color: "#2e8b57"
   },
   {
     id: "truck",
-    name: "Truck",
+    name: "Cargo Truck",
     bn: "ট্রাক",
     emoji: "🚚",
-    price: 9000,
+    thumb: TRUCK_CARD_SVG,
+    role: "cargo",
+    roleBn: "📦 মালামাল টানা",
+    price: 3800,
     maxSpeed: 19.5,
-    speedScale: 3.5,     // ~68 km/h
-    accel: 8.2,
-    brake: 14,
-    turnRate: 1.32,
+    speedScale: 3.5,
+    accel: 8.5,
+    brake: 14.5,
+    turnRate: 1.35,
     drag: 1.05,
     eyeHeight: 2.68,
     radius: 2.45,
-    payoutMult: 2.15,
+    payoutMult: 2.2,
     speedBar: 68,
-    handleBar: 42,
+    handleBar: 45,
     hornType: "airhorn",
     engineBase: 42,
     engineMax: 112,
     leanAmount: 0.02,
     bobAmp: 0.014,
-    color: "#f59e0b"
+    color: "#ea580c"
   },
   {
     id: "bus",
-    name: "Bus",
+    name: "Dhaka Express",
     bn: "বাস",
     emoji: "🚌",
-    price: 15000,
-    maxSpeed: 18.0,
-    speedScale: 3.55,    // ~64 km/h
-    accel: 7.4,
+    thumb: "veh_bus.webp",
+    role: "passenger_bus",
+    roleBn: "🚌 যাত্রী পরিবহন",
+    price: 7500,
+    maxSpeed: 18.4,
+    speedScale: 3.55,
+    accel: 7.6,
     brake: 13.5,
     turnRate: 1.24,
     drag: 1.0,
     eyeHeight: 2.86,
     radius: 2.6,
-    payoutMult: 2.6,
+    payoutMult: 2.65,
     speedBar: 62,
-    handleBar: 36,
+    handleBar: 38,
     hornType: "airhorn",
     engineBase: 46,
     engineMax: 118,
     leanAmount: 0.025,
     bobAmp: 0.012,
-    color: "#0d9488"
+    color: "#dc2626"
   }
 ];
 
@@ -2174,7 +2215,7 @@ class SoundEngine {
       }
     }
 
-    if (vehicle.id === "bicycle") {
+    if (vehicle.id === "bicycle" || vehicle.id === "rickshaw") {
       this.engineGain.gain.setTargetAtTime(0, now, 0.05);
       const speedAbs = Math.abs(rawSpeed);
       if (speedAbs > 0.8) {
@@ -2189,14 +2230,14 @@ class SoundEngine {
     }
 
     const freq = vehicle.engineBase + (vehicle.engineMax - vehicle.engineBase) * rpm;
-    this.engineOsc.type = vehicle.id === "car" ? "triangle" : "sawtooth";
+    this.engineOsc.type = "sawtooth";
     this.engineOsc.frequency.setTargetAtTime(freq, now, 0.05);
-    this.engineOsc2.frequency.setTargetAtTime(freq * (vehicle.id === "motorcycle" ? 1.5 : 0.5), now, 0.05);
+    this.engineOsc2.frequency.setTargetAtTime(freq * (vehicle.id === "cng" ? 1.5 : 0.5), now, 0.05);
     this.subOsc.frequency.setTargetAtTime(freq * 0.48, now, 0.05);
 
-    if (vehicle.id === "tractor") {
-      this.lfoOsc.frequency.setTargetAtTime(5.5 + rpm * 10, now, 0.08);
-      this.lfoGain.gain.setTargetAtTime(160, now, 0.08);
+    if (vehicle.id === "cng") {
+      this.lfoOsc.frequency.setTargetAtTime(11 + rpm * 16, now, 0.08);
+      this.lfoGain.gain.setTargetAtTime(105, now, 0.08);
     } else if (vehicle.id === "truck" || vehicle.id === "bus") {
       this.lfoOsc.frequency.setTargetAtTime(9 + rpm * 14, now, 0.08);
       this.lfoGain.gain.setTargetAtTime(75, now, 0.08);
@@ -2205,7 +2246,7 @@ class SoundEngine {
     }
 
     this.filter.frequency.setTargetAtTime(210 + rpm * 680, now, 0.06);
-    const vol = (vehicle.id === "tractor" || vehicle.id === "truck" || vehicle.id === "bus") ? 0.058 : 0.044;
+    const vol = (vehicle.id === "truck" || vehicle.id === "bus") ? 0.056 : 0.042;
     this.engineGain.gain.setTargetAtTime(vol * (0.34 + rpm * 0.72), now, 0.06);
   }
 
@@ -2456,14 +2497,12 @@ class SoundEngine {
       this.playTone(1760, 0.24, "sine", 0.14, 0);
       this.playTone(2340, 0.20, "sine", 0.08, 0.08);
       this.playTone(1760, 0.28, "sine", 0.12, 0.14);
-    } else if (type === "bike") {
-      this.playTone(540, 0.22, "square", 0.07, 0);
-      this.playTone(540, 0.18, "square", 0.06, 0.24);
+    } else if (type === "cng") {
+      this.playTone(620, 0.10, "square", 0.065, 0);
+      this.playTone(620, 0.12, "square", 0.065, 0.15);
     } else if (type === "airhorn") {
       this.playTone(185, 0.45, "sawtooth", 0.11, 0);
       this.playTone(233, 0.45, "sawtooth", 0.10, 0);
-    } else if (type === "tractor") {
-      this.playTone(280, 0.30, "sawtooth", 0.09, 0);
     } else {
       this.playTone(415, 0.28, "sawtooth", 0.07, 0);
       this.playTone(523, 0.28, "sawtooth", 0.06, 0);
@@ -2564,7 +2603,7 @@ const playerHeadlightBeams = [];
 let playerTailGlowSprite = null;
 
 for (let li = 0; li < 5; li++) {
-  const pl = new THREE.PointLight(0xffd27a, 0, 28, 1.45);
+  const pl = new THREE.PointLight(0xffcf82, 0, 21, 1.85);
   pl.position.set(0, 5.8, 0);
   scene.add(pl);
   pointLightsNight.push(pl);
@@ -3291,8 +3330,8 @@ const lampPoolTex = (() => {
   c.width = 128; c.height = 128;
   const g = c.getContext("2d");
   const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grad.addColorStop(0, "rgba(254, 240, 138, 0.75)");
-  grad.addColorStop(0.45, "rgba(253, 224, 71, 0.34)");
+  grad.addColorStop(0, "rgba(254, 240, 138, 0.38)");
+  grad.addColorStop(0.45, "rgba(253, 224, 71, 0.14)");
   grad.addColorStop(1, "rgba(253, 224, 71, 0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
@@ -3355,8 +3394,8 @@ function addNightColorLight(x, y, z, colorHex, bulbRadius = 0.22, haloScale = 3.
   return sp;
 }
 
-const lampPoolGeo = new THREE.PlaneGeometry(14.5, 14.5);
-const lampConeGeo = new THREE.CylinderGeometry(0.24, 4.3, 5.9, 12, 1, true);
+const lampPoolGeo = new THREE.PlaneGeometry(10.0, 10.0);
+const lampConeGeo = new THREE.CylinderGeometry(0.20, 3.3, 5.7, 12, 1, true);
 
 function addStreetLight(x, z) {
   streetLampPositions.push({ x, z });
@@ -3370,7 +3409,7 @@ function addStreetLight(x, z) {
 
   const gMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
   lampGlowMats.push(gMat);
-  const bulb = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), gMat), 0.06);
+  const bulb = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.30, 8, 8), gMat), 0.06);
   bulb.position.set(x, 6.08, z);
   scene.add(bulb);
 
@@ -3384,7 +3423,7 @@ function addStreetLight(x, z) {
   });
   const halo = new THREE.Sprite(haloMat);
   halo.position.set(x, 5.95, z);
-  halo.scale.set(10.5, 10.5, 1);
+  halo.scale.set(5.4, 5.4, 1);
   halo.visible = false;
   scene.add(halo);
   lampGlowSprites.push(halo);
@@ -3392,7 +3431,7 @@ function addStreetLight(x, z) {
   const cone = new THREE.Mesh(lampConeGeo, new THREE.MeshBasicMaterial({
     color: 0xfef08a,
     transparent: true,
-    opacity: 0.11,
+    opacity: 0.04,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending
@@ -3405,7 +3444,7 @@ function addStreetLight(x, z) {
   const pool = new THREE.Mesh(lampPoolGeo, new THREE.MeshBasicMaterial({
     map: lampPoolTex,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.34,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   }));
@@ -4641,279 +4680,272 @@ function buildCockpit(vehicle) {
   if (vehicle.id === "bicycle") {
     const barGroup = new THREE.Group();
     barGroup.position.set(0, eyeH - 0.45, -0.88);
+    const tealFrame = toonMat(0x2a9d8f);
+    const coralFrame = toonMat(0xd9534f);
 
-    // Stem + head tube
-    const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.42, 8), darkMetal), 0.012);
+    const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.42, 8), chrome), 0.012);
     stem.position.set(0, -0.20, 0.02);
     barGroup.add(stem);
 
-    // Front forks & rolling front tire peeking below!
     [-0.08, 0.08].forEach(fx => {
-      const fork = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.62, 6), accentMat), 0.010);
+      const fork = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.62, 6), tealFrame), 0.010);
       fork.position.set(fx, -0.58, -0.14);
       fork.rotation.x = 0.25;
       barGroup.add(fork);
     });
-    const frontTire = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 8, 20), rubber), 0.016);
+    const fenderFront = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.09, 14, 1, true, 0.1, 1.5), coralFrame), 0.008);
+    fenderFront.rotation.z = Math.PI / 2;
+    fenderFront.position.set(0, -0.84, -0.26);
+    barGroup.add(fenderFront);
+
+    const frontTire = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 8, 20), rubber), 0.014);
     frontTire.rotation.y = Math.PI / 2;
     frontTire.position.set(0, -0.86, -0.26);
     barGroup.add(frontTire);
+    const whiteWall = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.016, 6, 18), toonMat(0xfef3c7));
+    whiteWall.rotation.y = Math.PI / 2;
+    whiteWall.position.set(0, -0.86, -0.26);
+    barGroup.add(whiteWall);
     frontWheelObj = frontTire;
 
-    // Handlebar crossbar
     const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.90, 10), chrome), 0.011);
     bar.rotation.z = Math.PI / 2;
     barGroup.add(bar);
 
-    // Rubber grips
     const gripL = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.19, 10), rubber), 0.011);
     gripL.rotation.z = Math.PI / 2; gripL.position.x = -0.39; barGroup.add(gripL);
     const gripR = gripL.clone(); gripR.position.x = 0.39; barGroup.add(gripR);
     throttleGripR = gripR;
 
-    // Visible Cartoon Brake Levers (squeeze inward when braking!)
     const leverMat = toonMat(0xf8fafc);
     const lPivot = new THREE.Group();
     lPivot.position.set(-0.27, -0.015, -0.04);
     const lBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat), 0.008);
-    lBlade.position.set(-0.085, 0, -0.035);
-    lBlade.rotation.y = 0.18;
-    lPivot.add(lBlade);
-    barGroup.add(lPivot);
-    brakeLeverL = lPivot;
+    lBlade.position.set(-0.085, 0, -0.035); lBlade.rotation.y = 0.18;
+    lPivot.add(lBlade); barGroup.add(lPivot); brakeLeverL = lPivot;
 
     const rPivot = new THREE.Group();
     rPivot.position.set(0.27, -0.015, -0.04);
     const rBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat), 0.008);
-    rBlade.position.set(0.085, 0, -0.035);
-    rBlade.rotation.y = -0.18;
-    rPivot.add(rBlade);
-    barGroup.add(rPivot);
-    brakeLeverR = rPivot;
+    rBlade.position.set(0.085, 0, -0.035); rBlade.rotation.y = -0.18;
+    rPivot.add(rBlade); barGroup.add(rPivot); brakeLeverR = rPivot;
 
-    // Cute brass bell on left
-    const bell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), toonMat(0xfacc15)), 0.010);
+    const bell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), chrome), 0.010);
     bell.position.set(-0.21, 0.045, 0);
     barGroup.add(bell);
 
-    // Front wire basket peeking ahead
-    const basket = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), toonMat(0x64748b, { wireframe: true })), 0.012);
-    basket.position.set(0, -0.10, -0.26);
+    // Woven brown front basket with colorful flowers & baguette matching illustration!
+    const basket = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.32), toonMat(0xc88b4b)), 0.014);
+    basket.position.set(0, -0.12, -0.26);
     barGroup.add(basket);
+    const rimBasket = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.035, 0.35), toonMat(0xa16227)), 0.010);
+    rimBasket.position.set(0, -0.01, -0.26);
+    barGroup.add(rimBasket);
+    [[-0.12, 0xf43f5e], [-0.03, 0xfde047], [0.05, 0xfb7185], [-0.08, 0x60a5fa]].forEach(([fx, fcol], idx) => {
+      const fl = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.048, 7, 7), toonMat(fcol)), 0.008);
+      fl.position.set(fx, 0.035 + (idx % 2) * 0.025, -0.25 + (idx % 2) * 0.04);
+      barGroup.add(fl);
+    });
+    const baguette = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, 0.22, 8), toonMat(0xe59a46)), 0.008);
+    baguette.position.set(0.12, 0.04, -0.24);
+    baguette.rotation.z = -0.35;
+    barGroup.add(baguette);
 
-    // Delivery bag inside basket (visible when carrying food!)
     cargoBagPreview = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.24), toonMat(0xf97316)), 0.016);
-    cargoBagPreview.position.set(0, -0.07, -0.26);
+    cargoBagPreview.position.set(0, 0.04, -0.26);
     cargoBagPreview.visible = false;
     barGroup.add(cargoBagPreview);
 
-    // Hands & arms gripping handlebar + fingers reaching over brake levers
-    const hL = makeHand(-0.37, 0.02, 0.04, 0x14b8a6, false, true);
-    const hR = makeHand(0.37, 0.02, 0.04, 0x14b8a6, false, true);
-    barGroup.add(hL.group);
-    barGroup.add(hR.group);
-    handFingersL = hL.fingers;
-    handFingersR = hR.fingers;
-
+    const hL = makeHand(-0.37, 0.02, 0.04, 0x2a9d8f, false, true);
+    const hR = makeHand(0.37, 0.02, 0.04, 0x2a9d8f, false, true);
+    barGroup.add(hL.group); barGroup.add(hR.group);
+    handFingersL = hL.fingers; handFingersR = hR.fingers;
     root.add(barGroup);
 
-    // Rear bicycle frame + saddle + rear carrier rack (visible when looking behind!)
-    const frameBar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 8), accentMat), 0.012);
-    frameBar.rotation.x = Math.PI / 2 - 0.12;
-    frameBar.position.set(0, eyeH - 0.72, -0.35);
+    const frameBar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 8), coralFrame), 0.012);
+    frameBar.rotation.x = Math.PI / 2 - 0.12; frameBar.position.set(0, eyeH - 0.72, -0.35);
     root.add(frameBar);
-
     const saddle = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.32), rubber), 0.015);
-    saddle.position.set(0, eyeH - 0.56, 0.06);
-    root.add(saddle);
-
+    saddle.position.set(0, eyeH - 0.56, 0.06); root.add(saddle);
     const rearRack = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.48), darkMetal), 0.015);
-    rearRack.position.set(0, eyeH - 0.68, 0.52);
-    root.add(rearRack);
-
-    const rearTire = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 8, 18), rubber), 0.016);
-    rearTire.rotation.y = Math.PI / 2;
-    rearTire.position.set(0, 0.36, 0.62);
-    root.add(rearTire);
+    rearRack.position.set(0, eyeH - 0.68, 0.52); root.add(rearRack);
+    const rearSaddleBag = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.32), coralFrame), 0.014);
+    rearSaddleBag.position.set(0, eyeH - 0.60, 0.54); root.add(rearSaddleBag);
 
     steerVisualObj = barGroup;
     steerVisualAxis = "y";
-  } else if (vehicle.id === "motorcycle") {
-    const bikeGroup = new THREE.Group();
-    bikeGroup.position.set(0, eyeH - 0.46, -0.92);
+  } else if (vehicle.id === "rickshaw") {
+    const rGroup = new THREE.Group();
+    rGroup.position.set(0, eyeH - 0.45, -0.90);
+    const blackTube = toonMat(0x27272a);
+    const redTrim = toonMat(0xdc2626);
 
-    // Sport fairing + front wheel mudguard
-    const cowl = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.34), accentMat), 0.020);
-    cowl.position.set(0, -0.08, -0.24);
-    bikeGroup.add(cowl);
+    const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.44, 8), chrome), 0.012);
+    stem.position.set(0, -0.20, 0.02); rGroup.add(stem);
+    [-0.08, 0.08].forEach(fx => {
+      const fork = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.64, 6), redTrim), 0.010);
+      fork.position.set(fx, -0.58, -0.14); fork.rotation.x = 0.25; rGroup.add(fork);
+    });
+    const frontTire = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.042, 8, 20), rubber), 0.016);
+    frontTire.rotation.y = Math.PI / 2; frontTire.position.set(0, -0.86, -0.26);
+    rGroup.add(frontTire); frontWheelObj = frontTire;
 
-    const fender = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.48), accentMat), 0.015);
-    fender.position.set(0, -0.48, -0.36);
-    bikeGroup.add(fender);
+    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 10), chrome), 0.011);
+    bar.rotation.z = Math.PI / 2; rGroup.add(bar);
+    const gripL = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.19, 10), rubber), 0.011);
+    gripL.rotation.z = Math.PI / 2; gripL.position.x = -0.39; rGroup.add(gripL);
+    const gripR = gripL.clone(); gripR.position.x = 0.39; rGroup.add(gripR);
+    throttleGripR = gripR;
 
-    const frontTire = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.065, 8, 18), rubber), 0.018);
-    frontTire.rotation.y = Math.PI / 2;
-    frontTire.position.set(0, -0.78, -0.36);
-    bikeGroup.add(frontTire);
-    frontWheelObj = frontTire;
-
-    // Tinted cartoon mini windscreen
-    const shield = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.03), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })), 0.012);
-    shield.rotation.x = -0.58;
-    shield.position.set(0, 0.14, -0.28);
-    bikeGroup.add(shield);
-
-    // Digital speed cluster + backlit gauge texture + brake warning lamp
-    const dash = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), rubber), 0.014);
-    dash.rotation.x = -0.35;
-    dash.position.set(0, 0.02, -0.10);
-    bikeGroup.add(dash);
-
-    const dialFace = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.105), new THREE.MeshBasicMaterial({ map: getCockpitDialTex(true) }));
-    dialFace.rotation.x = -0.35;
-    dialFace.position.set(0, 0.024, -0.066);
-    bikeGroup.add(dialFace);
-
-    speedGaugeFill = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.02, 0.01), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    speedGaugeFill.position.set(0, 0.055, -0.063);
-    bikeGroup.add(speedGaugeFill);
-
-    brakeLampMat = new THREE.MeshBasicMaterial({ color: 0x331111 });
-    const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.01), brakeLampMat);
-    bLamp.position.set(0.11, -0.015, -0.063);
-    bikeGroup.add(bLamp);
-
-    // Handlebar + Clutch & Front Brake Levers
-    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.88, 10), darkMetal), 0.011);
-    bar.rotation.z = Math.PI / 2;
-    bikeGroup.add(bar);
-
-    const gL = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 10), rubber), 0.011);
-    gL.rotation.z = Math.PI / 2; gL.position.x = -0.38; bikeGroup.add(gL);
-    const gR = gL.clone(); gR.position.x = 0.38; bikeGroup.add(gR);
-    throttleGripR = gR;
-
-    const lPivot = new THREE.Group();
-    lPivot.position.set(-0.27, -0.015, -0.045);
-    const lBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.032), chrome), 0.008);
-    lBlade.position.set(-0.09, 0, -0.04);
-    lBlade.rotation.y = 0.18;
-    lPivot.add(lBlade);
-    bikeGroup.add(lPivot);
-    brakeLeverL = lPivot;
-
-    const rPivot = new THREE.Group();
-    rPivot.position.set(0.27, -0.015, -0.045);
-    const rBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.032), chrome), 0.008);
-    rBlade.position.set(0.09, 0, -0.04);
-    rBlade.rotation.y = -0.18;
-    rPivot.add(rBlade);
-    bikeGroup.add(rPivot);
-    brakeLeverR = rPivot;
-
-    // Side mirrors
-    [-0.44, 0.44].forEach(mx => {
-      const stalk = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), darkMetal), 0.008);
-      stalk.position.set(mx, 0.14, -0.12);
-      stalk.rotation.z = mx < 0 ? 0.35 : -0.35;
-      bikeGroup.add(stalk);
-      const mir = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.095, 0.025), new THREE.MeshBasicMaterial({ color: 0xbae6fd })), 0.011);
-      mir.position.set(mx * 1.15, 0.24, -0.12);
-      bikeGroup.add(mir);
+    // Brass rickshaw bell & colorful hanging ribbons/tassels!
+    const bell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), toonMat(0xfacc15)), 0.010);
+    bell.position.set(-0.22, 0.048, 0); rGroup.add(bell);
+    const lamp = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.048, 0.11, 10), chrome), 0.010);
+    lamp.rotation.x = Math.PI / 2; lamp.position.set(0, -0.08, -0.16); rGroup.add(lamp);
+    [-0.36, -0.33, 0.33, 0.36].forEach((tx, idx) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.20, 0.015), toonMat(idx % 2 === 0 ? 0xf43f5e : 0xfacc15));
+      rib.position.set(tx, -0.12, 0.03); rGroup.add(rib);
     });
 
-    const hL = makeHand(-0.36, 0.02, 0.04, 0xef4444, true, true);
-    const hR = makeHand(0.36, 0.02, 0.04, 0xef4444, true, true);
-    bikeGroup.add(hL.group);
-    bikeGroup.add(hR.group);
-    handFingersL = hL.fingers;
-    handFingersR = hR.fingers;
+    const leverMat = toonMat(0xf8fafc);
+    const lPivot = new THREE.Group(); lPivot.position.set(-0.27, -0.015, -0.04);
+    const lBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat), 0.008);
+    lBlade.position.set(-0.085, 0, -0.035); lBlade.rotation.y = 0.18; lPivot.add(lBlade);
+    rGroup.add(lPivot); brakeLeverL = lPivot;
+    const rPivot = new THREE.Group(); rPivot.position.set(0.27, -0.015, -0.04);
+    const rBlade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.032), leverMat), 0.008);
+    rBlade.position.set(0.085, 0, -0.035); rBlade.rotation.y = -0.18; rPivot.add(rBlade);
+    rGroup.add(rPivot); brakeLeverR = rPivot;
 
-    root.add(bikeGroup);
+    const hL = makeHand(-0.37, 0.02, 0.04, 0x16a34a, false, true);
+    const hR = makeHand(0.37, 0.02, 0.04, 0x16a34a, false, true);
+    rGroup.add(hL.group); rGroup.add(hR.group);
+    handFingersL = hL.fingers; handFingersR = hR.fingers;
+    root.add(rGroup);
 
-    // Fuel tank + Seat + Rear Delivery Thermal Box (visible when looking down/behind!)
-    const tank = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.54), accentMat), 0.020);
-    tank.position.set(0, eyeH - 0.64, -0.45);
-    root.add(tank);
+    // Traditional Rickshaw Frame + Hood Behind (visible when looking back!)
+    const frameBar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.96, 8), blackTube), 0.012);
+    frameBar.rotation.x = Math.PI / 2 - 0.12; frameBar.position.set(0, eyeH - 0.72, -0.35);
+    root.add(frameBar);
+    const canopyRear = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.72, 0.96), toonMat(0xffffff, { map: rickshawArtTex })), 0.025);
+    canopyRear.position.set(0, eyeH - 0.08, 0.85);
+    root.add(canopyRear);
 
-    const seat = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.68), rubber), 0.018);
-    seat.position.set(0, eyeH - 0.62, 0.14);
-    root.add(seat);
+    steerVisualObj = rGroup;
+    steerVisualAxis = "y";
+  } else if (vehicle.id === "cng") {
+    const cngGroup = new THREE.Group();
+    const greenCowl = toonMat(0x2e8b57);
+    const yellowFrame = toonMat(0xfacc15);
+    const oliveRoof = toonMat(0x7d7a54);
 
-    cargoBagPreview = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.42), toonMat(0xf97316)), 0.022);
-    cargoBagPreview.position.set(0, eyeH - 0.36, 0.66);
-    cargoBagPreview.visible = false;
-    root.add(cargoBagPreview);
+    // Rounded green front dash + yellow windshield pillars + olive canvas roof
+    const dash = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.34, 0.42), greenCowl), 0.020);
+    dash.position.set(0, eyeH - 0.46, -0.96);
+    root.add(dash);
 
-    steerVisualObj = bikeGroup;
+    const lowerNose = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.56, 0.55), greenCowl), 0.022);
+    lowerNose.position.set(0, eyeH - 0.78, -1.26);
+    root.add(lowerNose);
+
+    [-0.58, 0.58].forEach(px => {
+      const pil = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.88, 0.07), yellowFrame), 0.014);
+      pil.position.set(px, eyeH + 0.05, -1.04);
+      pil.rotation.x = 0.18;
+      root.add(pil);
+
+      const mirArm = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.028, 0.028), darkMetal), 0.008);
+      mirArm.position.set(px + (px < 0 ? -0.10 : 0.10), eyeH + 0.08, -1.02);
+      root.add(mirArm);
+      const mir = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.035), darkMetal), 0.012);
+      mir.position.set(px + (px < 0 ? -0.18 : 0.18), eyeH + 0.08, -1.02);
+      root.add(mir);
+    });
+
+    const headerBar = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.10, 0.14), yellowFrame), 0.016);
+    headerBar.position.set(0, eyeH + 0.48, -0.96);
+    root.add(headerBar);
+    const roofTop = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 1.85), oliveRoof), 0.020);
+    roofTop.position.set(0, eyeH + 0.54, -0.05);
+    root.add(roofTop);
+
+    // Colorful hanging pom-pom tassels inside CNG windshield matching user image!
+    [-0.32, -0.16, 0, 0.16, 0.32].forEach((px, idx) => {
+      const pom = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), toonMat([0xf43f5e, 0xfacc15, 0x38bdf8, 0x34d399, 0xfb923c][idx])), 0.006);
+      pom.position.set(px, eyeH + 0.37 - Math.abs(idx - 2) * 0.015, -0.94);
+      root.add(pom);
+    });
+
+    // CNG Wiper & Speed Meter
+    const wiperPivot = new THREE.Group();
+    wiperPivot.position.set(-0.20, eyeH - 0.28, -1.16);
+    const blade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.022, 0.022), rubber), 0.008);
+    blade.position.set(0.22, 0.04, 0); blade.rotation.z = 0.08;
+    wiperPivot.add(blade); root.add(wiperPivot); wiperArmObj = wiperPivot;
+
+    const dialFace = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.11), new THREE.MeshBasicMaterial({ map: getCockpitDialTex(true) }));
+    dialFace.position.set(0, eyeH - 0.28, -0.82); root.add(dialFace);
+
+    // CNG Handlebar inside cabin
+    cngGroup.position.set(0, eyeH - 0.36, -0.74);
+    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.80, 10), chrome), 0.011);
+    bar.rotation.z = Math.PI / 2; cngGroup.add(bar);
+    const gL = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.17, 10), rubber), 0.010);
+    gL.rotation.z = Math.PI / 2; gL.position.x = -0.34; cngGroup.add(gL);
+    const gR = gL.clone(); gR.position.x = 0.34; cngGroup.add(gR);
+    throttleGripR = gR;
+    const hL = makeHand(-0.33, 0.02, 0.04, 0x0f766e, false, true);
+    const hR = makeHand(0.33, 0.02, 0.04, 0x0f766e, false, true);
+    cngGroup.add(hL.group); cngGroup.add(hR.group);
+    root.add(cngGroup);
+
+    const rearBench = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.60, 0.42), toonMat(0xa17c56)), 0.022);
+    rearBench.position.set(0, eyeH - 0.44, 0.86);
+    root.add(rearBench);
+
+    steerVisualObj = cngGroup;
     steerVisualAxis = "y";
   } else {
-    // Enclosed Cab Vehicles: Car, Tractor, Truck, Bus (2D Cartoon Ink Outlined Interiors)
+    // Enclosed Cab Vehicles: Cargo Truck & Dhaka Express Bus
     const isTruck = vehicle.id === "truck";
     const isBus = vehicle.id === "bus";
-    const isTractor = vehicle.id === "tractor";
 
-    const dashWidth = isBus ? 2.4 : isTruck ? 2.1 : isTractor ? 1.05 : 1.85;
-    const dashY = eyeH + (isTractor ? -0.56 : -0.50);
-    const dashZ = isBus ? -1.06 : isTruck ? -1.04 : -1.00;
+    const dashWidth = isBus ? 2.4 : 2.1;
+    const dashY = eyeH - 0.50;
+    const dashZ = isBus ? -1.06 : -1.04;
 
-    // Dashboard
     const dash = addOutline(new THREE.Mesh(
       new THREE.BoxGeometry(dashWidth, isBus ? 0.38 : 0.32, 0.56),
-      toonMat(isTractor ? 0x22c55e : isBus ? 0x334155 : 0x3f4756)
+      toonMat(isBus ? 0x991b1b : 0x3f4756)
     ), 0.022);
     dash.position.set(0, dashY, dashZ - 0.18);
     root.add(dash);
 
-    // Visible Footwell Brake & Gas Pedals
     const pedalY = eyeH - 0.92;
     const pedalZ = dashZ + 0.08;
     const brakePad = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.03), toonMat(0xf87171)), 0.012);
-    brakePad.position.set(-0.11, pedalY, pedalZ);
-    brakePad.rotation.x = -0.35;
-    root.add(brakePad);
-    brakePedalMesh = brakePad;
+    brakePad.position.set(-0.11, pedalY, pedalZ); brakePad.rotation.x = -0.35;
+    root.add(brakePad); brakePedalMesh = brakePad;
 
     const gasPad = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.03), toonMat(0xcbd5e1)), 0.012);
-    gasPad.position.set(0.11, pedalY - 0.02, pedalZ);
-    gasPad.rotation.x = -0.42;
-    root.add(gasPad);
-    gasPedalMesh = gasPad;
+    gasPad.position.set(0.11, pedalY - 0.02, pedalZ); gasPad.rotation.x = -0.42;
+    root.add(gasPad); gasPedalMesh = gasPad;
 
-    // Center Console & Animated Gear Shifter Lever
     const stickPivot = new THREE.Group();
     stickPivot.position.set(0.32, dashY - 0.14, dashZ + 0.24);
     const stickShaft = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.26, 8), chrome), 0.008);
-    stickShaft.position.y = 0.13;
-    stickPivot.add(stickShaft);
+    stickShaft.position.y = 0.13; stickPivot.add(stickShaft);
     const stickKnob = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), rubber), 0.010);
-    stickKnob.position.y = 0.26;
-    stickPivot.add(stickKnob);
-    root.add(stickPivot);
-    gearStickObj = stickPivot;
+    stickKnob.position.y = 0.26; stickPivot.add(stickKnob);
+    root.add(stickPivot); gearStickObj = stickPivot;
 
-    // Colorful cartoon hood peeking out for Car & Tractor
-    if (vehicle.id === "car") {
-      const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.35), accentMat), 0.026);
-      hood.position.set(0, eyeH - 0.56, -1.95);
-      root.add(hood);
-    } else if (isTractor) {
-      const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 1.65), accentMat), 0.028);
-      hood.position.set(0, eyeH - 0.56, -2.0);
-      root.add(hood);
-      const exhaust = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.15, 8), darkMetal), 0.018);
-      exhaust.position.set(0.38, eyeH + 0.05, -2.15);
-      root.add(exhaust);
-    }
-
-    // A-Pillars + Side Roof Rails + Rear Pillars
-    const pillarX = isBus ? 1.16 : isTruck ? 1.02 : isTractor ? 0.72 : 0.90;
-    const bodyMat = toonMat(isBus ? 0x14b8a6 : isTruck ? 0xf59e0b : isTractor ? 0x22c55e : 0x3b82f6);
+    const pillarX = isBus ? 1.16 : 1.02;
+    const bodyMat = toonMat(isBus ? 0xdc2626 : 0xea580c);
 
     [-pillarX, pillarX].forEach(px => {
-      const p = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.085, 1.45, 0.085), darkMetal), 0.018);
+      const p = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.085, 1.45, 0.085), bodyMat), 0.018);
       p.position.set(px, eyeH + 0.15, dashZ - 0.18);
-      p.rotation.z = isTractor ? 0 : (px < 0 ? -0.14 : 0.14);
+      p.rotation.z = px < 0 ? -0.14 : 0.14;
       root.add(p);
 
       const sill = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 1.85), bodyMat), 0.020);
@@ -4927,18 +4959,27 @@ function buildCockpit(vehicle) {
       const mirArm = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.03), darkMetal), 0.010);
       mirArm.position.set(px + (px < 0 ? -0.10 : 0.10), eyeH + 0.02, dashZ - 0.22);
       root.add(mirArm);
-      const mirHousing = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, isTruck || isBus ? 0.32 : 0.14, 0.05), darkMetal), 0.015);
+      const mirHousing = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.32, 0.05), darkMetal), 0.015);
       mirHousing.position.set(px + (px < 0 ? -0.18 : 0.18), eyeH + 0.02, dashZ - 0.24);
       mirHousing.rotation.y = px < 0 ? 0.24 : -0.24;
       root.add(mirHousing);
-      const mirGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.13, isTruck || isBus ? 0.28 : 0.11), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+      const mirGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.28), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
       mirGlass.position.set(0, 0, 0.028);
       mirHousing.add(mirGlass);
     });
 
-    const roofPanel = addOutline(new THREE.Mesh(new THREE.BoxGeometry(pillarX * 2.05, 0.07, 1.95), darkMetal), 0.022);
+    const roofPanel = addOutline(new THREE.Mesh(new THREE.BoxGeometry(pillarX * 2.05, 0.07, 1.95), bodyMat), 0.022);
     roofPanel.position.set(0, eyeH + 0.78, -0.15);
     root.add(roofPanel);
+
+    // Dhaka Express Festive Pom-Pom Windshield Garland!
+    if (isBus) {
+      [-0.42, -0.24, -0.08, 0.08, 0.24, 0.42].forEach((gx, idx) => {
+        const pom = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), toonMat([0xf43f5e, 0xfacc15, 0x2dd4bf, 0xf43f5e, 0xfacc15, 0x2dd4bf][idx])), 0.006);
+        pom.position.set(gx, eyeH + 0.56 - Math.cos(gx * 2.8) * 0.06, dashZ - 0.14);
+        root.add(pom);
+      });
+    }
 
     const rearViewMir = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.075, 0.03), rubber), 0.012);
     rearViewMir.position.set(0, eyeH + 0.56, dashZ - 0.10);
@@ -4951,92 +4992,57 @@ function buildCockpit(vehicle) {
     if (isBus) {
       for (let r = 1; r <= 3; r++) {
         [-0.65, 0.65].forEach(sx => {
-          const ps = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, 0.45), toonMat(0x38bdf8)), 0.025);
+          const ps = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, 0.45), toonMat(0xa17c56)), 0.025);
           ps.position.set(sx, eyeH - 0.42, 0.8 + r * 1.15);
           root.add(ps);
         });
       }
     } else if (isTruck) {
-      const cargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.4, 2.8), accentMat), 0.035);
-      cargoBox.position.set(0, eyeH - 0.15, 2.45);
+      const cargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 2.8), toonMat(0x0f766e)), 0.035);
+      cargoBox.position.set(0, eyeH - 0.18, 2.45);
       root.add(cargoBox);
-    } else if (isTractor) {
-      [-0.85, 0.85].forEach(fx => {
-        const fender = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 1.1), accentMat), 0.024);
-        fender.position.set(fx, eyeH - 0.48, 0.25);
-        root.add(fender);
-      });
-    } else {
-      const rearBench = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 0.45), toonMat(0x475569)), 0.025);
-      rearBench.position.set(0, eyeH - 0.42, 1.15);
-      root.add(rearBench);
     }
 
-    cargoBagPreview = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.34), toonMat(0xf97316)), 0.020);
-    cargoBagPreview.position.set(isTractor ? 0 : 0.48, eyeH - 0.32, isTractor ? 0.65 : 0.05);
+    cargoBagPreview = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.34), toonMat(0xf59e0b)), 0.020);
+    cargoBagPreview.position.set(0.48, eyeH - 0.32, 0.05);
     cargoBagPreview.visible = false;
     root.add(cargoBagPreview);
 
     const cluster = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.17, 0.05), rubber), 0.015);
-    cluster.position.set(0, dashY + 0.21, dashZ - 0.04);
-    root.add(cluster);
-
+    cluster.position.set(0, dashY + 0.21, dashZ - 0.04); root.add(cluster);
     const dialFace = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.14), new THREE.MeshBasicMaterial({ map: getCockpitDialTex(false) }));
-    dialFace.position.set(0, dashY + 0.21, dashZ - 0.012);
-    root.add(dialFace);
+    dialFace.position.set(0, dashY + 0.21, dashZ - 0.012); root.add(dialFace);
 
     speedGaugeFill = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.01), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    speedGaugeFill.position.set(-0.04, dashY + 0.265, dashZ - 0.008);
-    root.add(speedGaugeFill);
+    speedGaugeFill.position.set(-0.04, dashY + 0.265, dashZ - 0.008); root.add(speedGaugeFill);
 
     brakeLampMat = new THREE.MeshBasicMaterial({ color: 0x331111 });
     const bLamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.032, 0.01), brakeLampMat);
-    bLamp.position.set(0.16, dashY + 0.265, dashZ - 0.008);
-    root.add(bLamp);
+    bLamp.position.set(0.16, dashY + 0.265, dashZ - 0.008); root.add(bLamp);
 
-    if (!isTractor) {
-      const wiperPivot = new THREE.Group();
-      wiperPivot.position.set(-0.22, dashY + 0.16, dashZ - 0.34);
-      const blade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.022, 0.025), rubber), 0.009);
-      blade.position.set(0.26, 0.04, 0);
-      blade.rotation.z = 0.08;
-      wiperPivot.add(blade);
-      root.add(wiperPivot);
-      wiperArmObj = wiperPivot;
-    }
+    const wiperPivot = new THREE.Group();
+    wiperPivot.position.set(-0.22, dashY + 0.16, dashZ - 0.34);
+    const blade = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.022, 0.025), rubber), 0.009);
+    blade.position.set(0.26, 0.04, 0); blade.rotation.z = 0.08;
+    wiperPivot.add(blade); root.add(wiperPivot); wiperArmObj = wiperPivot;
 
-    // Steering Wheel Assembly
     const wheelGroup = new THREE.Group();
-    wheelGroup.position.set(0, eyeH + (isBus ? -0.40 : isTruck ? -0.39 : -0.36), isBus ? -0.82 : -0.78);
-    if (isBus || isTruck) wheelGroup.rotation.x = 0.55;
-    else if (isTractor) wheelGroup.rotation.x = 0.42;
+    wheelGroup.position.set(0, eyeH + (isBus ? -0.40 : -0.39), isBus ? -0.82 : -0.78);
+    wheelGroup.rotation.x = 0.55;
 
-    const wheelRadius = isBus ? 0.30 : isTruck ? 0.28 : isTractor ? 0.26 : 0.23;
+    const wheelRadius = isBus ? 0.30 : 0.28;
     const rim = addOutline(new THREE.Mesh(new THREE.TorusGeometry(wheelRadius, 0.026, 8, 22), rubber), 0.014);
     wheelGroup.add(rim);
-
-    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.056), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    marker.position.set(0, wheelRadius, 0);
-    wheelGroup.add(marker);
-
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.056), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    marker.position.set(0, wheelRadius, 0); wheelGroup.add(marker);
     const sp1 = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wheelRadius * 1.9, 0.036, 0.024), darkMetal), 0.010);
     wheelGroup.add(sp1);
     const sp2 = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.04, wheelRadius, 0.024), darkMetal), 0.010);
-    sp2.position.y = -wheelRadius * 0.48;
-    wheelGroup.add(sp2);
-
+    sp2.position.y = -wheelRadius * 0.48; wheelGroup.add(sp2);
     const hub = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12), accentMat), 0.012);
-    hub.rotation.x = Math.PI / 2;
-    wheelGroup.add(hub);
+    hub.rotation.x = Math.PI / 2; wheelGroup.add(hub);
 
-    if (isTractor) {
-      const knob = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.08, 8), toonMat(0xfacc15)), 0.010);
-      knob.rotation.x = Math.PI / 2;
-      knob.position.set(wheelRadius * 0.72, wheelRadius * 0.65, 0.05);
-      wheelGroup.add(knob);
-    }
-
-    const sleeveHex = isBus ? 0x14b8a6 : isTruck ? 0xf59e0b : isTractor ? 0x22c55e : 0x3b82f6;
+    const sleeveHex = isBus ? 0x16a34a : 0x0284c7;
     wheelGroup.add(makeHand(-wheelRadius, 0.0, 0.04, sleeveHex, isTruck, false).group);
     wheelGroup.add(makeHand(wheelRadius, 0.0, 0.04, sleeveHex, isTruck, false).group);
 
@@ -5067,6 +5073,7 @@ let extPedalPhase = 0;
 let extBrakeLampMat = null;
 let extHeadlampMat = null;
 let extCargoBox = null;
+let extPassenger = null;
 
 function buildHumanDriver(opts = {}) {
   const {
@@ -5297,6 +5304,7 @@ function buildExteriorVehicle(vehicle) {
   extBrakeLampMat = null;
   extHeadlampMat = null;
   extCargoBox = null;
+  extPassenger = null;
 
   const g = new THREE.Group();
   const bodyMat = toonMat(vehicle.color);
@@ -5311,12 +5319,17 @@ function buildExteriorVehicle(vehicle) {
     metalness: 0.15
   });
 
-  const addExtWheel = (wx, wy, wz, rad, wid) => {
+  const addExtWheel = (wx, wy, wz, rad, wid, whiteWall = false) => {
     const wg = new THREE.Group();
     const tire = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, wid, 14), tireMat), 0.03);
     tire.rotation.z = Math.PI / 2;
     wg.add(tire);
-    const rim = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.58, rad * 0.58, wid + 0.02, 12), rimMat), 0.015);
+    if (whiteWall) {
+      const ww = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.84, rad * 0.84, wid + 0.01, 14), toonMat(0xfef3c7));
+      ww.rotation.z = Math.PI / 2;
+      wg.add(ww);
+    }
+    const rim = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.56, rad * 0.56, wid + 0.025, 12), rimMat), 0.015);
     rim.rotation.z = Math.PI / 2;
     wg.add(rim);
     wg.position.set(wx, wy, wz);
@@ -5328,17 +5341,24 @@ function buildExteriorVehicle(vehicle) {
   let rearZ = 1.0, frontZ = -1.0, lampW = 0.35, lampY = 0.72;
 
   if (vehicle.id === "bicycle") {
-    // Detailed bicycle tubular diamond frame + crankset + pedals
-    const topTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 8), bodyMat), 0.012);
-    topTube.rotation.x = Math.PI / 2; topTube.position.set(0, 0.80, -0.06); g.add(topTube);
-    const seatTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.54, 8), bodyMat), 0.012);
+    const tealMat = toonMat(0x2a9d8f);
+    const coralMat = toonMat(0xd9534f);
+
+    const topTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 8), tealMat), 0.012);
+    topTube.rotation.x = Math.PI / 2 + 0.16; topTube.position.set(0, 0.72, -0.06); g.add(topTube);
+    const seatTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.54, 8), coralMat), 0.012);
     seatTube.rotation.x = -0.22; seatTube.position.set(0, 0.62, 0.18); g.add(seatTube);
-    const downTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.68, 8), bodyMat), 0.012);
+    const downTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.68, 8), coralMat), 0.012);
     downTube.rotation.x = 0.82; downTube.position.set(0, 0.58, -0.14); g.add(downTube);
+    const chainStay = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 8), coralMat), 0.008);
+    chainStay.rotation.x = Math.PI / 2; chainStay.position.set(0, 0.36, 0.36); g.add(chainStay);
+    const rearRack = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.42), rimMat), 0.008);
+    rearRack.position.set(0, 0.73, 0.56); g.add(rearRack);
+    const rearBag = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.28), coralMat), 0.012);
+    rearBag.position.set(0, 0.81, 0.58); g.add(rearBag);
     const saddle = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.28), tireMat), 0.015);
     saddle.position.set(0, 0.90, 0.22); g.add(saddle);
 
-    // Steering fork + wide handlebars turning with steering input!
     const steerGrp = new THREE.Group();
     steerGrp.position.set(0, 0.90, -0.46);
     const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8), rimMat), 0.010);
@@ -5349,22 +5369,33 @@ function buildExteriorVehicle(vehicle) {
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 8), tireMat);
       grip.rotation.z = Math.PI / 2; grip.position.set(gx, 0.16, 0); steerGrp.add(grip);
     });
-    const fFork = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.06), bodyMat), 0.015);
+    const bell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), rimMat), 0.008);
+    bell.position.set(-0.18, 0.20, 0); steerGrp.add(bell);
+    const fFork = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.06), tealMat), 0.015);
     fFork.position.set(0, -0.24, -0.06); steerGrp.add(fFork);
-    const fWh = addExtWheel(0, -0.56, -0.10, 0.34, 0.08);
+
+    // Woven brown front basket with flowers & baguette matching user's illustration!
+    const basket = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.26), toonMat(0xc88b4b)), 0.014);
+    basket.position.set(0, -0.04, -0.24); steerGrp.add(basket);
+    [[-0.09, 0xf43f5e], [0, 0xfde047], [0.08, 0x60a5fa]].forEach(([fx, fcol]) => {
+      const fl = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 7), toonMat(fcol)), 0.008);
+      fl.position.set(fx, 0.10, -0.24); steerGrp.add(fl);
+    });
+    const bagu = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.18, 8), toonMat(0xe59a46)), 0.008);
+    bagu.position.set(0.09, 0.10, -0.20); bagu.rotation.z = -0.35; steerGrp.add(bagu);
+
+    const fWh = addExtWheel(0, -0.56, -0.10, 0.34, 0.08, true);
     fWh.position.set(0, -0.56, -0.10);
     steerGrp.add(fWh);
     g.add(steerGrp);
     extSteerFront = steerGrp;
 
-    addExtWheel(0, 0.34, 0.62, 0.34, 0.08);
+    addExtWheel(0, 0.34, 0.62, 0.34, 0.08, true);
 
-    // Rotating bottom-bracket crankset + left/right pedals!
     const crankPivot = new THREE.Group();
     crankPivot.position.set(0, 0.36, 0.08);
     const chainring = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.03, 12), rimMat);
-    chainring.rotation.z = Math.PI / 2;
-    crankPivot.add(chainring);
+    chainring.rotation.z = Math.PI / 2; crankPivot.add(chainring);
     const crankArmL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.035), rimMat);
     crankArmL.position.set(-0.10, -0.08, 0); crankPivot.add(crankArmL);
     const pedalL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
@@ -5374,204 +5405,270 @@ function buildExteriorVehicle(vehicle) {
     const pedalR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
     pedalR.position.set(0.14, 0.16, 0); crankPivot.add(pedalR);
     g.add(crankPivot);
-    extCrankPivot = crankPivot;
-    extPedalL = pedalL;
-    extPedalR = pedalR;
+    extCrankPivot = crankPivot; extPedalL = pedalL; extPedalR = pedalR;
 
-    // Lifelike Articulated Human Cyclist gripping handlebars & pedaling!
     extDriver = buildHumanDriver({
-      jacketColor: 0x0d9488,
-      pantsColor: 0x1e293b,
-      helmetColor: 0x22c55e,
-      helmetStyle: "bicycle",
-      showBackpack: true,
-      showLegs: true,
-      torsoLean: -0.34,
-      armReachPitch: -0.82
+      jacketColor: 0x0d9488, pantsColor: 0x1e293b, helmetColor: 0xd9534f,
+      helmetStyle: "bicycle", showBackpack: true, showLegs: true, torsoLean: -0.34, armReachPitch: -0.82
     });
     extDriver.group.position.set(0, 0.92, 0.18);
     g.add(extDriver.group);
 
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), toonMat(0xea580c)), 0.03);
-    extCargoBox.position.set(0, 0.92, 0.62);
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.42), toonMat(0xea580c)), 0.03);
+    extCargoBox.position.set(0, 0.95, 0.62);
     g.add(extCargoBox);
     rearZ = 0.96; frontZ = -0.68; lampW = 0; lampY = 0.72;
-  } else if (vehicle.id === "motorcycle") {
-    const body = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 1.60), bodyMat), 0.04);
-    body.position.set(0, 0.64, 0.04); body.castShadow = true; g.add(body);
-    const tank = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.56), bodyMat), 0.035);
-    tank.position.set(0, 0.94, -0.24); g.add(tank);
-    const seat = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.68), tireMat), 0.025);
-    seat.position.set(0, 0.88, 0.24); g.add(seat);
+  } else if (vehicle.id === "rickshaw") {
+    const blackFrame = toonMat(0x27272a);
+    const redMat = toonMat(0xdc2626);
+    const greenSeat = toonMat(0x16a34a);
+    const artMat = toonMat(0xffffff, { map: rickshawArtTex });
+
+    // Front bicycle frame + colorful ribbons + headlamp + brass bell
+    const topTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.84, 8), blackFrame), 0.012);
+    topTube.rotation.x = Math.PI / 2; topTube.position.set(0, 0.82, -0.38); g.add(topTube);
+    const seatTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.54, 8), blackFrame), 0.012);
+    seatTube.rotation.x = -0.18; seatTube.position.set(0, 0.62, -0.06); g.add(seatTube);
+    const downTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 8), blackFrame), 0.012);
+    downTube.rotation.x = 0.80; downTube.position.set(0, 0.58, -0.44); g.add(downTube);
+    const saddle = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.28), toonMat(0x92400e)), 0.014);
+    saddle.position.set(0, 0.92, -0.02); g.add(saddle);
 
     const steerGrp = new THREE.Group();
-    steerGrp.position.set(0, 0.96, -0.60);
-    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.80, 8), rimMat), 0.012);
-    bar.rotation.z = Math.PI / 2; bar.position.y = 0.12; steerGrp.add(bar);
-    [-0.34, 0.34].forEach(gx => {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.15, 8), tireMat);
-      grip.rotation.z = Math.PI / 2; grip.position.set(gx, 0.12, 0); steerGrp.add(grip);
+    steerGrp.position.set(0, 0.92, -0.78);
+    const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.26, 8), rimMat), 0.010);
+    stem.position.set(0, 0.06, 0); steerGrp.add(stem);
+    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.76, 8), rimMat), 0.012);
+    bar.rotation.z = Math.PI / 2; bar.position.y = 0.16; steerGrp.add(bar);
+    const bell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), toonMat(0xfacc15)), 0.008);
+    bell.position.set(-0.20, 0.20, 0); steerGrp.add(bell);
+    const fFork = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.06), redMat), 0.014);
+    fFork.position.set(0, -0.24, -0.06); steerGrp.add(fFork);
+    const fFender = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.56), redMat), 0.012);
+    fFender.position.set(0, -0.20, -0.10); steerGrp.add(fFender);
+    const fWh = addExtWheel(0, -0.56, -0.10, 0.34, 0.08);
+    fWh.position.set(0, -0.56, -0.10); steerGrp.add(fWh);
+    g.add(steerGrp); extSteerFront = steerGrp;
+
+    // Rear 2 larger rickshaw wheels + red fenders
+    [-0.64, 0.64].forEach(wx => {
+      addExtWheel(wx, 0.38, 0.72, 0.38, 0.08);
+      const rf = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.68), redMat), 0.015);
+      rf.position.set(wx, 0.76, 0.72); g.add(rf);
     });
-    const fWh = addExtWheel(0, -0.58, -0.14, 0.36, 0.15);
-    fWh.position.set(0, -0.58, -0.14);
-    steerGrp.add(fWh);
-    g.add(steerGrp);
-    extSteerFront = steerGrp;
 
-    addExtWheel(0, 0.36, 0.72, 0.36, 0.16);
+    // Green Floral Passenger Box + "মায়ের দোয়া" Seat Back + Red/Yellow/Blue Scalloped Canopy!
+    const seatBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.52, 1.06), greenSeat), 0.04);
+    seatBox.position.set(0, 0.64, 0.70); seatBox.castShadow = true; g.add(seatBox);
+    const seatCushion = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.62), redMat), 0.02);
+    seatCushion.position.set(0, 0.94, 0.68); g.add(seatCushion);
+    const backSign = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.36), new THREE.MeshBasicMaterial({ map: makeSignTexture("মায়ের দোয়া", "ঢাকা রিকশা", "#fde047", "#dc2626", "#16a34a") }));
+    backSign.position.set(0, 1.15, 0.98); g.add(backSign);
+    const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.78, 1.00), artMat), 0.045);
+    hood.position.set(0, 1.46, 0.78); hood.rotation.x = -0.14; g.add(hood);
+    const hoodTop = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 1.04), redMat), 0.03);
+    hoodTop.position.set(0, 1.82, 0.74); hoodTop.rotation.x = -0.14; g.add(hoodTop);
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.11, 0.06), toonMat(0xfde047));
+    fringe.position.set(0, 1.73, 0.24); g.add(fringe);
 
-    // Lifelike Human Motorcycle Courier gripping handlebars with knees tucked against tank!
+    const crankPivot = new THREE.Group();
+    crankPivot.position.set(0, 0.36, -0.20);
+    const chainring = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.03, 12), rimMat);
+    chainring.rotation.z = Math.PI / 2; crankPivot.add(chainring);
+    const crankArmL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.035), rimMat);
+    crankArmL.position.set(-0.10, -0.08, 0); crankPivot.add(crankArmL);
+    const pedalL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
+    pedalL.position.set(-0.14, -0.16, 0); crankPivot.add(pedalL);
+    const crankArmR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.035), rimMat);
+    crankArmR.position.set(0.10, 0.08, 0); crankPivot.add(crankArmR);
+    const pedalR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
+    pedalR.position.set(0.14, 0.16, 0); crankPivot.add(pedalR);
+    g.add(crankPivot);
+    extCrankPivot = crankPivot; extPedalL = pedalL; extPedalR = pedalR;
+
+    // Rickshaw Puller (faded green t-shirt + plaid lungi + cap)
     extDriver = buildHumanDriver({
-      jacketColor: 0x0284c7,
-      pantsColor: 0x1e293b,
-      helmetColor: 0xea580c,
-      helmetStyle: "moto",
-      showBackpack: true,
-      showLegs: true,
-      torsoLean: -0.26,
-      armReachPitch: -0.92
+      jacketColor: 0x16a34a, pantsColor: 0x1d4ed8, helmetColor: 0xdc2626,
+      helmetStyle: "cap", showBackpack: false, showLegs: true, torsoLean: -0.34, armReachPitch: -0.82
     });
-    extDriver.group.position.set(0, 0.93, 0.16);
-    extDriver.hipL.rotation.set(-0.75, 0.16, -0.12);
-    extDriver.kneeL.rotation.x = 1.25;
-    extDriver.hipR.rotation.set(-0.75, -0.16, 0.12);
-    extDriver.kneeR.rotation.x = 1.25;
+    extDriver.group.position.set(0, 0.94, -0.04);
     g.add(extDriver.group);
 
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.50), toonMat(0xea580c)), 0.035);
-    extCargoBox.position.set(0, 1.04, 0.74);
-    g.add(extCargoBox);
-    rearZ = 1.06; frontZ = -0.88; lampW = 0; lampY = 0.78;
-  } else if (vehicle.id === "tractor") {
-    const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 2.2), bodyMat), 0.055);
-    hood.position.set(0, 1.05, -0.55); hood.castShadow = true; g.add(hood);
-    const cabRoof = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.16, 1.45), toonMat(0xf1f5f9)), 0.045);
-    cabRoof.position.set(0, 2.42, 0.65); g.add(cabRoof);
-    [-0.72, 0.72].forEach(px => {
-      const p = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.1, 0.10), darkMat), 0.02);
-      p.position.set(px, 1.85, 0.1); g.add(p);
-      const p2 = p.clone(); p2.position.z = 1.25; g.add(p2);
+    // Seated Passenger (visible when picked up!)
+    const pass = buildHumanDriver({
+      jacketColor: 0x2563eb, pantsColor: 0x1e293b, helmetColor: 0x475569,
+      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.06, armReachPitch: -0.55
     });
-    const pipe = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.1, 8), darkMat), 0.02);
-    pipe.position.set(0.45, 1.9, -1.1); g.add(pipe);
+    pass.group.position.set(0, 1.04, 0.72);
+    g.add(pass.group);
+    extPassenger = pass.group;
 
-    // Steering wheel + Lifelike Driver seated in Tractor Cab
+    rearZ = 1.28; frontZ = -0.96; lampW = 0; lampY = 0.80;
+  } else if (vehicle.id === "cng") {
+    const greenCowl = toonMat(0x2e8b57);
+    const yellowTrim = toonMat(0xfacc15);
+    const oliveRoof = toonMat(0x7d7a54);
+    const meshGrill = toonMat(0x1e293b, { wireframe: true });
+
+    // Green & Yellow CNG Body ("মায়ের দোয়া · ঢাকা মেট্রো") + Olive Canvas Roof!
+    const baseTub = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.68, 2.38), greenCowl), 0.05);
+    baseTub.position.set(0, 0.64, 0.08); baseTub.castShadow = true; g.add(baseTub);
+    const cowlFront = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.72, 0.68), greenCowl), 0.045);
+    cowlFront.position.set(0, 0.72, -1.04); g.add(cowlFront);
+    const cngSign = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.34), new THREE.MeshBasicMaterial({ map: makeSignTexture("মায়ের দোয়া", "ঢাকা মেট্রো", "#2e8b57", "#fde047", "#ffffff") }));
+    cngSign.rotation.y = Math.PI; cngSign.position.set(0, 0.80, -1.40); g.add(cngSign);
+
+    const yellowWindFrame = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.64, 0.14), yellowTrim), 0.035);
+    yellowWindFrame.position.set(0, 1.38, -0.96); yellowWindFrame.rotation.x = 0.18; g.add(yellowWindFrame);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.50, 0.16), glassMat);
+    windshield.position.set(0, 1.38, -0.96); windshield.rotation.x = 0.18; g.add(windshield);
+
+    const oliveTop = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.24, 2.25), oliveRoof), 0.045);
+    oliveTop.position.set(0, 1.84, 0.12); g.add(oliveTop);
+    const rearCurtain = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.78, 0.86), oliveRoof), 0.04);
+    rearCurtain.position.set(0, 1.36, 0.82); g.add(rearCurtain);
+    [-0.71, 0.71].forEach(gx => {
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.78, 0.92), meshGrill);
+      doorMesh.position.set(gx, 1.34, 0.25); g.add(doorMesh);
+    });
+
+    const steerGrp = new THREE.Group();
+    steerGrp.position.set(0, 0.82, -1.04);
+    const fMud = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.54), greenCowl), 0.02);
+    fMud.position.set(0, -0.18, -0.02); steerGrp.add(fMud);
+    const fWh = addExtWheel(0, -0.48, 0, 0.34, 0.18);
+    fWh.position.set(0, -0.48, 0); steerGrp.add(fWh);
+    g.add(steerGrp); extSteerFront = steerGrp;
+
+    addExtWheel(-0.68, 0.34, 0.88, 0.34, 0.20);
+    addExtWheel(0.68, 0.34, 0.88, 0.34, 0.20);
+
+    extDriver = buildHumanDriver({
+      jacketColor: 0x0f766e, pantsColor: 0x1e293b, helmetColor: 0x16a34a,
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.08, armReachPitch: -1.05
+    });
+    extDriver.group.position.set(0, 1.02, -0.44); g.add(extDriver.group);
+
+    const pass = buildHumanDriver({
+      jacketColor: 0xf43f5e, pantsColor: 0x1e293b, helmetColor: 0xfacc15,
+      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.04, armReachPitch: -0.6
+    });
+    pass.group.position.set(0, 1.00, 0.54); g.add(pass.group);
+    extPassenger = pass.group;
+
+    rearZ = 1.32; frontZ = -1.42; lampW = 0; lampY = 0.62;
+  } else if (vehicle.id === "truck") {
+    const len = 5.2, wid = 2.2;
+    const orangeCab = toonMat(0xea580c);
+    const tealBed = toonMat(0x0f766e);
+    const chassis = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 0.55, len), darkMat), 0.05);
+    chassis.position.set(0, 0.72, 0); g.add(chassis);
+    const cab = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.08, 1.65, 1.85), orangeCab), 0.055);
+    cab.position.set(0, 1.78, -1.58); cab.castShadow = true; g.add(cab);
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(wid - 0.28, 0.82, 0.08), glassMat);
+    wind.position.set(0, 2.02, -2.52); g.add(wind);
+    const truckHeader = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.36), new THREE.MeshBasicMaterial({ map: makeSignTexture("আল্লাহর দান", "মালামাল পরিবহন", "#facc15", "#dc2626", "#1e293b") }));
+    truckHeader.rotation.y = Math.PI; truckHeader.position.set(0, 2.75, -2.42); g.add(truckHeader);
+
+    // Open wooden/teal Bangladeshi Cargo Bed
+    const bedFloor = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 0.22, 3.1), toonMat(0xf59e0b)), 0.04);
+    bedFloor.position.set(0, 1.08, 0.96); g.add(bedFloor);
+    [-wid / 2 + 0.07, wid / 2 - 0.07].forEach(sx => {
+      const sideWall = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 3.08), tealBed), 0.04);
+      sideWall.position.set(sx, 1.64, 0.96); g.add(sideWall);
+    });
+    const tailGate = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 0.92, 0.14), tealBed), 0.04);
+    tailGate.position.set(0, 1.64, 2.46); g.add(tailGate);
+
     const sw = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 8, 16), tireMat);
-    sw.position.set(0, 1.62, 0.34); sw.rotation.x = 0.65; g.add(sw);
-    extSteerWheel = sw;
-
+    sw.position.set(-0.42, 1.88, -2.08); sw.rotation.x = 0.65; g.add(sw); extSteerWheel = sw;
     extDriver = buildHumanDriver({
-      jacketColor: 0x0f766e,
-      pantsColor: 0x1e293b,
-      helmetColor: 0xea580c,
-      helmetStyle: "cap",
-      showBackpack: false,
-      showLegs: true,
-      torsoLean: -0.08,
-      armReachPitch: -1.12
+      jacketColor: 0x0284c7, pantsColor: 0x1e293b, helmetColor: 0xea580c,
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: -1.18
     });
-    extDriver.group.position.set(0, 1.28, 0.72);
-    extDriver.hipL.rotation.x = -1.25; extDriver.kneeL.rotation.x = 1.3;
-    extDriver.hipR.rotation.x = -1.25; extDriver.kneeR.rotation.x = 1.3;
-    g.add(extDriver.group);
+    extDriver.group.position.set(-0.42, 1.56, -1.70); g.add(extDriver.group);
 
-    [-0.86, 0.86].forEach(wx => {
-      addExtWheel(wx, 0.42, -1.25, 0.42, 0.24);
-      addExtWheel(wx, 0.66, 0.95, 0.66, 0.36);
-    });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.85), toonMat(0xea580c)), 0.04);
-    extCargoBox.position.set(0, 1.35, 1.65);
-    g.add(extCargoBox);
-    rearZ = 2.08; frontZ = -1.68; lampW = 0.56; lampY = 0.98;
-  } else if (vehicle.id === "truck" || vehicle.id === "bus") {
-    const isBus = vehicle.id === "bus";
-    const len = isBus ? 6.2 : 5.1;
-    const wid = isBus ? 2.3 : 2.15;
-    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.15, len), bodyMat), 0.06);
-    lower.position.set(0, 1.0, 0); lower.castShadow = true; g.add(lower);
-    const cab = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.1, isBus ? 1.3 : 1.15, isBus ? len - 0.15 : 1.8), isBus ? toonMat(0xf1f5f9) : bodyMat), 0.055);
-    cab.position.set(0, isBus ? 2.2 : 2.12, isBus ? 0 : -1.55); cab.castShadow = true; g.add(cab);
-    const wind = new THREE.Mesh(new THREE.BoxGeometry(wid - 0.28, 0.88, 0.08), glassMat);
-    wind.position.set(0, 2.15, isBus ? -len / 2 - 0.03 : -2.46); g.add(wind);
-
-    // Visible Driver + Rotating Steering Wheel inside Bus/Truck Cabin!
-    const cabZ = isBus ? -len / 2 + 0.55 : -1.85;
-    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 8, 16), tireMat);
-    sw.position.set(-0.42, 1.95, cabZ - 0.26); sw.rotation.x = 0.65; g.add(sw);
-    extSteerWheel = sw;
-
-    extDriver = buildHumanDriver({
-      jacketColor: isBus ? 0x0f766e : 0x0284c7,
-      pantsColor: 0x1e293b,
-      helmetColor: 0xea580c,
-      helmetStyle: "cap",
-      showBackpack: false,
-      showLegs: false,
-      torsoLean: -0.05,
-      armReachPitch: -1.18
-    });
-    extDriver.group.position.set(-0.42, 1.62, cabZ + 0.12);
-    g.add(extDriver.group);
-
-    if (!isBus) {
-      const box = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.65, 3.1), toonMat(0xf1f5f9)), 0.06);
-      box.position.set(0, 2.3, 0.95); box.castShadow = true; g.add(box);
-    } else {
-      const sideG = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.82, len - 1.1), glassMat);
-      sideG.position.set(0, 2.22, 0.1); g.add(sideG);
-    }
     [-wid * 0.45, wid * 0.45].forEach(wx => {
       addExtWheel(wx, 0.46, -len * 0.30, 0.46, 0.28);
       addExtWheel(wx, 0.46, len * 0.30, 0.46, 0.28);
     });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), toonMat(0xea580c)), 0.04);
-    extCargoBox.position.set(0, isBus ? 3.15 : 3.4, 0.4);
-    g.add(extCargoBox);
-    rearZ = len / 2 + 0.04; frontZ = -len / 2 - 0.04; lampW = wid * 0.34; lampY = 0.86;
+
+    // Stacked Cargo Crates & Sacks visible in truck bed during haul!
+    const cargoGroup = new THREE.Group();
+    [[0, 1.62, 0.4, 0x92400e], [-0.45, 1.62, 1.35, 0xd97706], [0.46, 1.62, 1.35, 0xfbbf24], [0, 2.28, 0.95, 0xb45309]].forEach(([cx, cy, cz, col]) => {
+      const crate = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.68, 0.88), toonMat(col)), 0.03);
+      crate.position.set(cx, cy, cz); cargoGroup.add(crate);
+    });
+    g.add(cargoGroup);
+    extCargoBox = cargoGroup;
+    rearZ = len / 2 + 0.04; frontZ = -len / 2 - 0.04; lampW = wid * 0.34; lampY = 0.88;
   } else {
-    // Hatchback Car with Semi-Transparent Glass & Visible Seated Deliveryman Steering!
-    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.68, 4.1), bodyMat), 0.055);
-    lower.position.set(0, 0.68, 0); lower.castShadow = true; g.add(lower);
-    const roofCap = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.12, 1.85), bodyMat), 0.04);
-    roofCap.position.set(0, 1.58, 0.16); roofCap.castShadow = true; g.add(roofCap);
-    // A/B/C roof pillars
-    [-0.78, 0.78].forEach(px => {
-      const aPil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.64, 0.09), darkMat);
-      aPil.position.set(px, 1.28, -0.78); aPil.rotation.x = 0.44; g.add(aPil);
-      const cPil = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.62, 0.14), bodyMat);
-      cPil.position.set(px, 1.28, 1.02); cPil.rotation.x = -0.32; g.add(cPil);
+    // Dhaka Express Bus matching user's illustration ("আল্লাহর দান · ঢাকা এক্সপ্রেস")
+    const len = 6.3, wid = 2.34;
+    const redBody = toonMat(0xdc2626);
+    const yellowBand = toonMat(0xfde047);
+    const tealTrim = toonMat(0x14b8a6);
+    const blueBumper = toonMat(0x0284c7);
+
+    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.15, len), redBody), 0.055);
+    lower.position.set(0, 1.0, 0); lower.castShadow = true; g.add(lower);
+    const upper = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.06, 1.32, len - 0.10), redBody), 0.05);
+    upper.position.set(0, 2.22, 0); upper.castShadow = true; g.add(upper);
+
+    // Yellow & Teal Floral Livery Bands + Side Sign ("ঢাকা এক্সপ্রেস")
+    const sideBandL = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.5, 0.52), new THREE.MeshBasicMaterial({ map: makeSignTexture("ঢাকা এক্সপ্রেস", "আল্লাহর দান", "#fde047", "#dc2626", "#14b8a6") }));
+    sideBandL.rotation.y = -Math.PI / 2; sideBandL.position.set(-wid / 2 - 0.02, 1.28, 0); g.add(sideBandL);
+    const sideBandR = sideBandL.clone();
+    sideBandR.rotation.y = Math.PI / 2; sideBandR.position.x = wid / 2 + 0.02; g.add(sideBandR);
+
+    const topCrest = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.44), new THREE.MeshBasicMaterial({ map: makeSignTexture("আল্লাহর দান", "ঢাকা এক্সপ্রেস", "#dc2626", "#fef08a", "#2dd4bf") }));
+    topCrest.rotation.y = Math.PI; topCrest.position.set(0, 2.98, -len / 2 - 0.02); g.add(topCrest);
+
+    const frontBumper = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid + 0.08, 0.24, 0.20), blueBumper), 0.03);
+    frontBumper.position.set(0, 0.52, -len / 2 - 0.06); g.add(frontBumper);
+    const grille = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.44, 0.10), rimMat), 0.02);
+    grille.position.set(0, 0.96, -len / 2 - 0.03); g.add(grille);
+
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(wid - 0.24, 0.88, 0.08), glassMat);
+    wind.position.set(0, 2.18, -len / 2 - 0.04); g.add(wind);
+    const sideG = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.82, len - 1.1), glassMat);
+    sideG.position.set(0, 2.24, 0.1); g.add(sideG);
+
+    // Steel Roof Luggage Rack with Colorful Travel Bags matching illustration!
+    const rack = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid * 0.84, 0.22, len * 0.60), rimMat), 0.02);
+    rack.position.set(0, 2.98, 0.65); g.add(rack);
+    [[-0.3, -0.5, 0xdc2626], [0.35, -0.4, 0x0284c7], [-0.25, 0.5, 0xf59e0b], [0.3, 0.6, 0x9333ea], [0, 1.4, 0x16a34a]].forEach(([bx, bz, bcol]) => {
+      const bag = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.36, 0.72), toonMat(bcol)), 0.025);
+      bag.position.set(bx, 3.16, 0.65 + bz); g.add(bag);
     });
-    const sideW = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.48, 1.72), glassMat);
-    sideW.position.set(0, 1.28, 0.14); g.add(sideW);
-    const fWind = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.58, 0.06), glassMat);
-    fWind.position.set(0, 1.26, -0.82); fWind.rotation.x = 0.46; g.add(fWind);
+    const ladder = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.38), rimMat), 0.015);
+    ladder.position.set(-wid / 2 - 0.04, 1.92, 2.25); g.add(ladder);
 
-    // Steering Wheel + Lifelike Seated Driver visible inside car!
-    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 16), tireMat);
-    sw.position.set(-0.34, 1.12, -0.45); sw.rotation.x = 0.35; g.add(sw);
-    extSteerWheel = sw;
-
+    const cabZ = -len / 2 + 0.55;
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 8, 16), tireMat);
+    sw.position.set(-0.42, 1.95, cabZ - 0.26); sw.rotation.x = 0.65; g.add(sw); extSteerWheel = sw;
     extDriver = buildHumanDriver({
-      jacketColor: 0x0f766e,
-      pantsColor: 0x1e293b,
-      helmetColor: 0xea580c,
-      helmetStyle: "cap",
-      showBackpack: false,
-      showLegs: false,
-      torsoLean: -0.06,
-      armReachPitch: -1.14
+      jacketColor: 0x16a34a, pantsColor: 0x1e293b, helmetColor: 0xea580c,
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: -1.18
     });
-    extDriver.group.position.set(-0.34, 0.86, -0.08);
-    g.add(extDriver.group);
+    extDriver.group.position.set(-0.42, 1.62, cabZ + 0.12); g.add(extDriver.group);
 
-    [-0.92, 0.92].forEach(wx => {
-      addExtWheel(wx, 0.38, -1.28, 0.38, 0.24);
-      addExtWheel(wx, 0.38, 1.28, 0.38, 0.24);
+    // Commuter passengers seated inside bus windows when carrying passengers!
+    const busPassGrp = new THREE.Group();
+    [0.2, 1.4].forEach((pz, pi) => {
+      const p1 = buildHumanDriver({ jacketColor: pi === 0 ? 0xf59e0b : 0x3b82f6, showBackpack: false, showLegs: false, torsoLean: 0 });
+      p1.group.position.set(0.55, 1.56, pz); busPassGrp.add(p1.group);
+      const p2 = buildHumanDriver({ jacketColor: pi === 0 ? 0xec4899 : 0x10b981, showBackpack: false, showLegs: false, torsoLean: 0 });
+      p2.group.position.set(-0.55, 1.56, pz); busPassGrp.add(p2.group);
     });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.75), toonMat(0xea580c)), 0.04);
-    extCargoBox.position.set(0, 1.88, 0.25);
-    g.add(extCargoBox);
-    rearZ = 2.08; frontZ = -2.08; lampW = 0.66; lampY = 0.72;
+    g.add(busPassGrp);
+    extPassenger = busPassGrp;
+
+    [-wid * 0.45, wid * 0.45].forEach(wx => {
+      addExtWheel(wx, 0.46, -len * 0.30, 0.46, 0.28);
+      addExtWheel(wx, 0.46, len * 0.30, 0.46, 0.34);
+    });
+    rearZ = len / 2 + 0.04; frontZ = -len / 2 - 0.04; lampW = wid * 0.34; lampY = 0.86;
   }
 
   // Headlights & Reactive Rear Brake Lamps + Night Lens Glow
@@ -5602,9 +5699,9 @@ function buildExteriorVehicle(vehicle) {
     playerTailGlowSprite.position.set(0, lampY, rearZ + 0.15);
   }
 
-  if (extCargoBox) {
-    extCargoBox.visible = !!(activeOrder && activeOrder.phase === "dropoff");
-  }
+  const onDropoff = !!(activeOrder && activeOrder.phase === "dropoff");
+  if (extCargoBox) extCargoBox.visible = onDropoff;
+  if (extPassenger) extPassenger.visible = onDropoff;
 
   activeExtVehicle = g;
   playerExteriorGroup.add(activeExtVehicle);
@@ -6645,36 +6742,36 @@ function applySkyMode(mode) {
 
   lampGlowSprites.forEach(s => {
     s.visible = isNight || isSunset;
-    s.material.opacity = isNight ? 0.88 : 0.34;
+    s.material.opacity = isNight ? 0.34 : 0.12;
   });
   lampConeMeshes.forEach(c => {
     c.visible = isNight || isSunset;
-    c.material.opacity = isNight ? 0.12 : 0.04;
+    c.material.opacity = isNight ? 0.042 : 0.014;
   });
   lampPoolMeshes.forEach(p => {
     p.visible = isNight || isSunset;
-    p.material.opacity = isNight ? 0.88 : 0.28;
+    p.material.opacity = isNight ? 0.34 : 0.11;
   });
   nightDecorMeshes.forEach(m => {
     m.visible = isNight || isSunset;
   });
   nightColorSprites.forEach(s => {
     s.visible = isNight || isSunset;
-    s.material.opacity = isNight ? 0.88 : 0.35;
+    s.material.opacity = isNight ? 0.52 : 0.22;
   });
   trafficBeamMeshes.forEach(b => {
     b.visible = isNight || isSunset;
-    b.material.opacity = isNight ? 0.68 : 0.24;
+    b.material.opacity = isNight ? 0.52 : 0.18;
   });
   playerHeadlightBeams.forEach(b => {
     b.visible = isNight || isSunset;
-    b.material.opacity = isNight ? 0.78 : 0.30;
+    b.material.opacity = isNight ? 0.65 : 0.24;
   });
   if (playerTailGlowSprite) {
     playerTailGlowSprite.visible = isNight;
   }
   pointLightsNight.forEach(pl => {
-    pl.intensity = isNight ? 1.85 : isSunset ? 0.55 : 0;
+    pl.intensity = isNight ? 0.72 : isSunset ? 0.22 : 0;
   });
 
   const hudSkyBtn = document.getElementById("hudSkyBtn");
@@ -6692,13 +6789,13 @@ function updateNightLightingFX(now) {
   const isNight = mode === "night";
   const t = now * 0.003;
 
-  // Shimmer dazzling colorful festival lights across flyovers, buildings, restaurants & Central Park
+  // Softly shimmering festival lights across flyovers, buildings & Central Park
   for (let i = 0; i < nightColorSprites.length; i++) {
     const sp = nightColorSprites[i];
-    const pulse = 0.82 + 0.24 * Math.sin(t * 1.4 + (sp.userData.phase || 0));
-    const sc = (sp.userData.baseScale || 3.5) * pulse;
+    const pulse = 0.80 + 0.18 * Math.sin(t * 1.4 + (sp.userData.phase || 0));
+    const sc = (sp.userData.baseScale || 3.2) * pulse;
     sp.scale.set(sc, sc, 1);
-    sp.material.opacity = (isNight ? 0.78 : 0.30) + (isNight ? 0.18 : 0.08) * Math.sin(t * 1.9 + i);
+    sp.material.opacity = (isNight ? 0.46 : 0.18) + (isNight ? 0.12 : 0.05) * Math.sin(t * 1.9 + i);
   }
 
   // Dynamically snap our 5 hardware PointLights to the 5 nearest streetlights around player/camera!
@@ -6737,6 +6834,33 @@ const MEALS = [
   "Chocolate Bakery Cake"
 ];
 
+const CARGO_ITEMS = [
+  "সিমেন্ট ৫০ ব্যাগ",
+  "তাজা ফলের ক্রেট",
+  "নির্মাণ রড বান্ডিল",
+  "চালের বস্তা (৫০০ কেজি)",
+  "গার্মেন্টস কার্টন",
+  "ইলেকট্রনিক্স প্যাক"
+];
+
+const CARGO_HUBS = [
+  { id: "kawran",       name: "কারওয়ান বাজার ডিপো",     x: -36.5,  z: -18 },
+  { id: "tejgaon",      name: "তেজগাঁও ট্রাক স্ট্যান্ড",  x: 36.5,   z: -80 },
+  { id: "gabtoli",      name: "গাবতলী কার্গো ইয়ার্ড",    x: -143.5, z: -48 },
+  { id: "nawabpur",     name: "নবাবপুর হার্ডওয়্যার হাব", x: -96.5,  z: 136 },
+  { id: "kamalapur",    name: "কমলাপুর গুদাম",          x: 143.5,  z: 130 },
+  { id: "mirpur_depot", name: "মিরপুর বাজার ডিপো",      x: -143.5, z: 80 }
+];
+
+const BUS_STOPS = [
+  { id: "mirpur_bus",    name: "মিরপুর বাস স্ট্যান্ড",       x: -84,  z: -58 },
+  { id: "farmgate_bus",  name: "ফার্মগেট বাস বে",         x: 24,   z: 60 },
+  { id: "motijheel_bus", name: "মতিঝিল টার্মিনাল",        x: 96,   z: -58 },
+  { id: "hospital_bus",  name: "ঢাকা সিটি হাসপাতাল স্টপ",   x: 0,    z: 144 },
+  { id: "gulshan_bus",   name: "গুলশান সার্কেল স্টপ",      x: 96,   z: 84 },
+  { id: "uttara_bus",    name: "উত্তরা সেক্টর ৭ স্টপ",     x: -36,  z: -138 }
+];
+
 let gameState = "menu"; // "menu" | "playing" | "paused"
 let currentVehicle = getVehicleById(save.selected);
 
@@ -6773,9 +6897,9 @@ const headLook = {
 // Controls state
 const input = { left: false, right: false, gas: false, brake: false };
 
-// Delivery mission state
+// Delivery / Passenger / Cargo mission state
 let incomingOrder = null;
-let activeOrder = null;    // { id, meal, customer, house, phase: "pickup"|"dropoff", reward, distEst, acceptTime }
+let activeOrder = null;
 let nextOrderTimer = 1.6;
 let ringRepeatTimer = 0;
 let phoneOpen = false;
@@ -6783,6 +6907,7 @@ let toastTimer = null;
 let confirmPromptPhase = null;
 
 const CUSTOMERS = ["Rahim Mia", "Nusrat Jahan", "Tariq Hasan", "Sadia Akter", "Kamrul Islam", "Farhana Kabir", "Mehedi Hasan", "Tania Sultana"];
+const PASSENGER_NAMES = ["রাফি আহমেদ", "তাসনিম আক্তার", "জাহিদ হাসান", "মাহিয়া রহমান", "সাকিব চৌধুরী", "ফারজানা নূর", "আরিফ বিল্লাহ", "নুসরাত জাহান"];
 
 function showToast(msg, isSuccess = false, dur = 2600) {
   const el = document.getElementById("toast");
@@ -6793,31 +6918,111 @@ function showToast(msg, isSuccess = false, dur = 2600) {
   toastTimer = setTimeout(() => el.classList.remove("show"), dur);
 }
 
-let lastRestaurantId = null;
+let lastPickupSpotId = null;
+
+function pickFarSpot(pool, origin, minDist) {
+  const far = pool.filter(p => p.name !== origin.name && Math.hypot(p.x - origin.x, p.z - origin.z) >= minDist);
+  const src = far.length ? far : pool.filter(p => p.name !== origin.name);
+  return src[Math.floor(Math.random() * src.length)] || pool[0];
+}
 
 function generateOrder() {
-  const rPool = RESTAURANTS.filter(r => r.id !== lastRestaurantId);
-  const restaurant = rPool[Math.floor(Math.random() * rPool.length)] || RESTAURANTS[0];
-  lastRestaurantId = restaurant.id;
+  const role = currentVehicle.role || "delivery";
+  let pickupSpot, dropSpot, meal, customer;
+  let popupTitle, pickupBadge, dropBadge, pickupActionLabel, dropActionLabel;
+  let pickupPrefix, dropPrefix, pickupStepMsg, dropStepMsg;
 
-  // Prefer far-away delivery houses (>= 135m from restaurant) so deliveries span the huge city!
-  const farHouses = HOUSES.filter(h => Math.hypot(h.x - restaurant.x, h.z - restaurant.z) >= 135);
-  const hPool = farHouses.length ? farHouses : HOUSES;
-  const house = hPool[Math.floor(Math.random() * hPool.length)];
-  const meal = MEALS[Math.floor(Math.random() * MEALS.length)];
-  const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
-  const pickupDist = Math.hypot(restaurant.x - player.x, restaurant.z - player.z);
-  const dropDist = Math.hypot(house.x - restaurant.x, house.z - restaurant.z);
+  if (role === "passenger") {
+    const startPool = [...HOUSES, ...BUS_STOPS].filter(s => s.name !== lastPickupSpotId);
+    pickupSpot = startPool[Math.floor(Math.random() * startPool.length)] || HOUSES[0];
+    lastPickupSpotId = pickupSpot.name;
+    dropSpot = pickFarSpot([...HOUSES, HOSPITAL], pickupSpot, 125);
+    customer = PASSENGER_NAMES[Math.floor(Math.random() * PASSENGER_NAMES.length)];
+    meal = currentVehicle.id === "rickshaw" ? `রিকশা যাত্রী: ${customer}` : `সিএনজি ট্রিপ: ${customer}`;
+    popupTitle = "🧑 নতুন যাত্রী ডাকছেন!";
+    pickupBadge = "যাত্রী অপেক্ষা করছেন";
+    dropBadge = "গন্তব্যে পৌঁছেছেন";
+    pickupActionLabel = "🧑 যাত্রী তুলে নিন";
+    dropActionLabel = "✅ যাত্রী নামিয়ে দিন";
+    pickupPrefix = "যাত্রী তুলুন";
+    dropPrefix = "নামিয়ে দিন";
+    pickupStepMsg = "যাত্রী তুলতে";
+    dropStepMsg = "যাত্রী নামাতে";
+  } else if (role === "cargo") {
+    const hubPool = CARGO_HUBS.filter(h => h.name !== lastPickupSpotId);
+    pickupSpot = hubPool[Math.floor(Math.random() * hubPool.length)] || CARGO_HUBS[0];
+    lastPickupSpotId = pickupSpot.name;
+    dropSpot = pickFarSpot(CARGO_HUBS, pickupSpot, 120);
+    customer = "সাইট ম্যানেজার";
+    meal = CARGO_ITEMS[Math.floor(Math.random() * CARGO_ITEMS.length)];
+    popupTitle = "🚛 নতুন মালামাল ট্রিপ!";
+    pickupBadge = "গুদামে পৌঁছেছেন";
+    dropBadge = "সাইটে পৌঁছেছেন";
+    pickupActionLabel = "📦 মালামাল লোড করুন";
+    dropActionLabel = "✅ মালামাল আনলোড করুন";
+    pickupPrefix = "লোড";
+    dropPrefix = "আনলোড";
+    pickupStepMsg = "মালামাল লোড করতে";
+    dropStepMsg = "মালামাল আনলোড করতে";
+  } else if (role === "passenger_bus") {
+    const stopPool = BUS_STOPS.filter(s => s.name !== lastPickupSpotId);
+    pickupSpot = stopPool[Math.floor(Math.random() * stopPool.length)] || BUS_STOPS[0];
+    lastPickupSpotId = pickupSpot.name;
+    dropSpot = pickFarSpot(BUS_STOPS, pickupSpot, 115);
+    const paxCount = 12 + Math.floor(Math.random() * 16);
+    customer = `${paxCount} জন বাস যাত্রী`;
+    meal = `বাস রুট (${paxCount} জন যাত্রী)`;
+    popupTitle = "🚌 বাস স্টপেজে যাত্রী প্রস্তুত!";
+    pickupBadge = "বাস স্টপেজ";
+    dropBadge = "টার্মিনাল স্টপেজ";
+    pickupActionLabel = "🚌 যাত্রী তুলুন";
+    dropActionLabel = "✅ স্টপেজে নামান";
+    pickupPrefix = "বোর্ডিং";
+    dropPrefix = "নামানো";
+    pickupStepMsg = "যাত্রী তুলতে";
+    dropStepMsg = "টার্মিনালে নামাতে";
+  } else {
+    const rPool = RESTAURANTS.filter(r => r.name !== lastPickupSpotId);
+    pickupSpot = rPool[Math.floor(Math.random() * rPool.length)] || RESTAURANTS[0];
+    lastPickupSpotId = pickupSpot.name;
+    dropSpot = pickFarSpot(HOUSES, pickupSpot, 135);
+    meal = MEALS[Math.floor(Math.random() * MEALS.length)];
+    customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+    popupTitle = "🔔 নতুন ডেলিভারি অর্ডার!";
+    pickupBadge = "রেস্টুরেন্টে পৌঁছেছেন";
+    dropBadge = "গ্রাহকের ঠিকানা";
+    pickupActionLabel = "📦 অর্ডার পিকআপ করুন";
+    dropActionLabel = "✅ ডেলিভারি কনফার্ম করুন";
+    pickupPrefix = "পিকআপ";
+    dropPrefix = "ডেলিভারি";
+    pickupStepMsg = "পার্সেল নিতে";
+    dropStepMsg = "ডেলিভারি দিতে";
+  }
+
+  const pickupDist = Math.hypot(pickupSpot.x - player.x, pickupSpot.z - player.z);
+  const dropDist = Math.hypot(dropSpot.x - pickupSpot.x, dropSpot.z - pickupSpot.z);
   const totalDist = Math.round(pickupDist + dropDist);
   const baseReward = 280 + Math.round(dropDist * 2.4);
   const reward = Math.round((baseReward * currentVehicle.payoutMult) / 10) * 10;
 
   incomingOrder = {
     id: Math.floor(1000 + Math.random() * 8999),
+    role,
     meal,
     customer,
-    restaurant,
-    house,
+    pickupSpot,
+    dropSpot,
+    restaurant: pickupSpot,
+    house: dropSpot,
+    popupTitle,
+    pickupBadge,
+    dropBadge,
+    pickupActionLabel,
+    dropActionLabel,
+    pickupPrefix,
+    dropPrefix,
+    pickupStepMsg,
+    dropStepMsg,
     totalDist,
     reward
   };
@@ -6826,7 +7031,7 @@ function generateOrder() {
   haptic("ring");
   updatePhoneUI();
   updateHudState();
-  showToast(`📲 ${restaurant.name}: ${meal} · ৳ ${reward}`, false, 3400);
+  showToast(`📲 ${pickupSpot.name}: ${meal} · ৳ ${reward}`, false, 3400);
 }
 
 function acceptOrder() {
@@ -6843,7 +7048,7 @@ function acceptOrder() {
   closePhone();
   updateBeaconTarget();
   updateHudState();
-  showToast(`কমলা GPS তীর দেখে ${activeOrder.restaurant.name}-এ যান!`);
+  showToast(`কমলা GPS তীর দেখে ${activeOrder.pickupSpot.name}-এ যান!`);
 }
 
 function confirmPickupOrDelivery() {
@@ -6854,10 +7059,17 @@ function confirmPickupOrDelivery() {
     document.getElementById("deliveryConfirmCard").classList.remove("active");
     if (cargoBagPreview) cargoBagPreview.visible = true;
     if (extCargoBox) extCargoBox.visible = true;
+    if (extPassenger) extPassenger.visible = true;
     audio.playPickup();
     haptic("pickup");
     updateBeaconTarget();
-    showToast(`📦 পিকআপ হয়েছে! এখন ${activeOrder.customer}-এর ${activeOrder.house.name}-এ যান`, true, 3400);
+    const onboardMsg =
+      activeOrder.role === "passenger" || activeOrder.role === "passenger_bus"
+        ? `🧑 যাত্রী উঠেছে! এখন ${activeOrder.dropSpot.name}-এ নিয়ে যান`
+        : activeOrder.role === "cargo"
+        ? `🚛 মালামাল লোড হয়েছে! এখন ${activeOrder.dropSpot.name}-এ যান`
+        : `📦 পিকআপ হয়েছে! এখন ${activeOrder.customer}-এর ${activeOrder.dropSpot.name}-এ যান`;
+    showToast(onboardMsg, true, 3400);
   } else {
     const target = getActiveTarget();
     const elapsedSec = (performance.now() - activeOrder.acceptTime) / 1000;
@@ -6870,18 +7082,25 @@ function confirmPickupOrDelivery() {
     if (target) spawnBurstConfetti(target.x, target.z);
     audio.playDeliver();
     haptic("deliver");
+    const doneVerb =
+      activeOrder.role === "passenger" || activeOrder.role === "passenger_bus"
+        ? "ট্রিপ সম্পন্ন!"
+        : activeOrder.role === "cargo"
+        ? "মালামাল ডেলিভারি সম্পন্ন!"
+        : "ডেলিভারি কনফার্ম!";
     activeOrder = null;
     confirmPromptPhase = null;
     document.getElementById("deliveryConfirmCard").classList.remove("active");
     if (cargoBagPreview) cargoBagPreview.visible = false;
     if (extCargoBox) extCargoBox.visible = false;
+    if (extPassenger) extPassenger.visible = false;
     nextOrderTimer = 2.6;
     updateBeaconTarget();
     updateHudState();
     showToast(
       speedTip > 0
-        ? `✅ ডেলিভারি কনফার্ম! +৳ ${totalEarn} (Speed Tip ৳ ${speedTip})`
-        : `✅ ডেলিভারি কনফার্ম! +৳ ${totalEarn}`,
+        ? `✅ ${doneVerb} +৳ ${totalEarn} (Speed Tip ৳ ${speedTip})`
+        : `✅ ${doneVerb} +৳ ${totalEarn}`,
       true,
       3600
     );
@@ -6906,6 +7125,7 @@ function cancelActiveOrder() {
   nextOrderTimer = 2.5;
   if (cargoBagPreview) cargoBagPreview.visible = false;
   if (extCargoBox) extCargoBox.visible = false;
+  if (extPassenger) extPassenger.visible = false;
   audio.playClick();
   updateBeaconTarget();
   updatePhoneUI();
@@ -6915,10 +7135,10 @@ function cancelActiveOrder() {
 function getActiveTarget() {
   if (!activeOrder) return null;
   if (activeOrder.phase === "pickup") {
-    const r = activeOrder.restaurant;
-    return { x: r.x, z: r.z, label: r.name, color: 0xff8c00 };
+    const p = activeOrder.pickupSpot;
+    return { x: p.x, z: p.z, label: p.name, color: 0xff8c00 };
   }
-  return { x: activeOrder.house.x, z: activeOrder.house.z, label: activeOrder.house.name, color: 0x10b981 };
+  return { x: activeOrder.dropSpot.x, z: activeOrder.dropSpot.z, label: activeOrder.dropSpot.name, color: 0x10b981 };
 }
 
 function updateBeaconTarget() {
@@ -6944,8 +7164,8 @@ function updateBeaconTarget() {
   banner.classList.toggle("dropoff", activeOrder.phase === "dropoff");
   document.getElementById("objTitle").textContent =
     activeOrder.phase === "pickup"
-      ? `Pickup: ${activeOrder.restaurant.name}`
-      : `Drop: ${activeOrder.house.name}`;
+      ? `${activeOrder.pickupPrefix}: ${activeOrder.pickupSpot.name}`
+      : `${activeOrder.dropPrefix}: ${activeOrder.dropSpot.name}`;
   document.getElementById("objSub").textContent =
     `${activeOrder.meal} · ৳ ${activeOrder.reward}`;
 }
@@ -6962,7 +7182,7 @@ function updateStepGuide(distToTarget = 999) {
   const near = distToTarget < 10 ? 1 : 0;
   const incId = incomingOrder ? incomingOrder.id : 0;
   const actKey = activeOrder ? `${activeOrder.id}_${activeOrder.phase}_${near}` : "none";
-  const key = `${gameState}_${phoneOpen ? 1 : 0}_${incId}_${actKey}`;
+  const key = `${gameState}_${phoneOpen ? 1 : 0}_${incId}_${actKey}_${currentVehicle.id}`;
   if (key === lastGuideKey) return;
   lastGuideKey = key;
 
@@ -6973,11 +7193,14 @@ function updateStepGuide(distToTarget = 999) {
   bar.classList.remove("pickup", "dropoff", "with-obj", "hidden");
 
   if (incomingOrder) {
-    bar.textContent = "🔔 নতুন অর্ডার এসেছে! নিচের ✅ Accept করুন চাপুন (অথবা 📱 ফোনে ট্যাপ করুন)";
+    bar.textContent = "🔔 নতুন কাজ এসেছে! নিচের ✅ Accept করুন চাপুন (অথবা 📱 ফোনে ট্যাপ করুন)";
     if (gameState === "playing" && !phoneOpen) {
+      const badgeEl = document.getElementById("incBadge");
+      if (badgeEl) badgeEl.textContent = incomingOrder.popupTitle;
       document.getElementById("incReward").textContent = `৳ ${incomingOrder.reward}`;
       document.getElementById("incMeal").textContent = incomingOrder.meal;
-      document.getElementById("incRoute").textContent = `🟠 পিকআপ: ${incomingOrder.restaurant.name} → 🟢 ${incomingOrder.house.name} (~${incomingOrder.totalDist}m)`;
+      document.getElementById("incRoute").textContent =
+        `🟠 ${incomingOrder.pickupPrefix}: ${incomingOrder.pickupSpot.name} → 🟢 ${incomingOrder.dropPrefix}: ${incomingOrder.dropSpot.name} (~${incomingOrder.totalDist}m)`;
       popup.classList.add("show");
     }
     return;
@@ -6990,16 +7213,21 @@ function updateStepGuide(distToTarget = 999) {
     if (activeOrder.phase === "pickup") {
       bar.classList.add("pickup");
       bar.textContent = near
-        ? "🛑 থামুন! থামলেই \"📦 অর্ডার পিকআপ করুন\" বাটন আসবে"
-        : `🟠 ধাপ ১/২: কমলা তীর দেখে ${activeOrder.restaurant.name}-এ যান`;
+        ? `🛑 থামুন! থামলেই "${activeOrder.pickupActionLabel}" বাটন আসবে`
+        : `🟠 ধাপ ১/২: কমলা তীর দেখে ${activeOrder.pickupSpot.name}-এ যান`;
     } else {
       bar.classList.add("dropoff");
       bar.textContent = near
-        ? "🛑 থামুন! থামলেই \"✅ ডেলিভারি কনফার্ম করুন\" বাটন আসবে"
-        : `🟢 ধাপ ২/২: সবুজ তীর দেখে ${activeOrder.house.name}-এ যান`;
+        ? `🛑 থামুন! থামলেই "${activeOrder.dropActionLabel}" বাটন আসবে`
+        : `🟢 ধাপ ২/২: সবুজ তীর দেখে ${activeOrder.dropSpot.name}-এ যান`;
     }
   } else {
-    bar.textContent = "📡 নতুন অর্ডার আসছে… পপআপ এলে \"✅ Accept করুন\" চাপুন";
+    const waitLabel =
+      currentVehicle.role === "passenger" ? "যাত্রীর ডাক"
+      : currentVehicle.role === "cargo" ? "মালামালের ট্রিপ"
+      : currentVehicle.role === "passenger_bus" ? "বাস স্টপেজের যাত্রী"
+      : "নতুন অর্ডার";
+    bar.textContent = `📡 ${waitLabel} আসছে… পপআপ এলে "✅ Accept করুন" চাপুন`;
   }
 }
 
@@ -7057,15 +7285,17 @@ function renderGarage() {
   VEHICLES.forEach(v => {
     const owned = save.unlocked.includes(v.id);
     const active = save.selected === v.id;
+    const roleClass = v.role === "passenger_bus" ? "passenger" : v.role;
     const card = document.createElement("button");
     card.className = "veh-card" + (active ? " selected" : "") + (!owned ? " locked" : "");
     card.innerHTML = `
-      <div class="veh-emoji">
-        <span>${v.emoji}</span>
+      <div class="veh-thumb">
+        <img src="${v.thumb}" alt="${v.name}" />
         <span class="veh-mult">${v.payoutMult}x ৳</span>
       </div>
       <div class="veh-name">${v.name}</div>
       <div class="veh-bn">${v.bn}</div>
+      <div class="veh-role ${roleClass}">${v.roleBn}</div>
       <div class="stat-row"><span>SPD</span><div class="stat-bar"><i style="width:${v.speedBar}%"></i></div></div>
       <div class="stat-row"><span>HND</span><div class="stat-bar"><i style="width:${v.handleBar}%"></i></div></div>
       <div class="veh-price ${active ? "active" : owned ? "owned" : ""}">
@@ -7074,11 +7304,10 @@ function renderGarage() {
     `;
     card.onclick = () => {
       audio.unlock();
+      const switched = owned || save.wallet >= v.price;
       if (owned) {
         save.selected = v.id;
         currentVehicle = v;
-        buildCockpit(v);
-        buildExteriorVehicle(v);
         persistSave();
         audio.playClick();
         haptic("click");
@@ -7087,8 +7316,6 @@ function renderGarage() {
         save.unlocked.push(v.id);
         save.selected = v.id;
         currentVehicle = v;
-        buildCockpit(v);
-        buildExteriorVehicle(v);
         persistSave();
         audio.playDeliver();
         haptic("deliver");
@@ -7097,6 +7324,18 @@ function renderGarage() {
         audio.playBump();
         haptic("bump");
         showToast(`Need ৳ ${(v.price - save.wallet).toLocaleString()} more to unlock ${v.name}!`);
+      }
+      if (switched) {
+        if ((incomingOrder && incomingOrder.role !== v.role) || (activeOrder && activeOrder.role !== v.role)) {
+          incomingOrder = null;
+          activeOrder = null;
+          confirmPromptPhase = null;
+          nextOrderTimer = 1.2;
+          if (cargoBagPreview) cargoBagPreview.visible = false;
+          updateBeaconTarget();
+        }
+        buildCockpit(v);
+        buildExteriorVehicle(v);
       }
       updateHudState();
       renderGarage();
@@ -7116,11 +7355,11 @@ function updatePhoneUI() {
   if (incomingOrder) {
     html += `
       <div class="order-card">
-        <span class="order-tag">🔔 Incoming Order #${incomingOrder.id}</span>
+        <span class="order-tag">${incomingOrder.popupTitle} #${incomingOrder.id}</span>
         <div class="order-meal">${incomingOrder.meal}</div>
         <div class="order-route">
-          🟠 Pickup: <strong>${incomingOrder.restaurant.name}</strong><br/>
-          🟢 Drop-off: <strong>${incomingOrder.house.name}</strong>
+          🟠 ${incomingOrder.pickupPrefix}: <strong>${incomingOrder.pickupSpot.name}</strong><br/>
+          🟢 ${incomingOrder.dropPrefix}: <strong>${incomingOrder.dropSpot.name}</strong>
         </div>
         <div class="order-meta">
           <span class="order-reward">৳ ${incomingOrder.reward}</span>
@@ -7137,26 +7376,26 @@ function updatePhoneUI() {
     const d = Math.round(Math.hypot(t.x - player.x, t.z - player.z));
     html += `
       <div class="order-card active">
-        <span class="order-tag">${activeOrder.phase === "pickup" ? "Step 1/2 · Go to Pickup" : "Step 2/2 · Delivering"}</span>
+        <span class="order-tag">${activeOrder.phase === "pickup" ? `ধাপ ১/২ · ${activeOrder.pickupPrefix}` : `ধাপ ২/২ · ${activeOrder.dropPrefix}`}</span>
         <div class="order-meal">${activeOrder.meal}</div>
         <div class="order-route">
           ${activeOrder.phase === "pickup"
-            ? `🟠 Drive to <strong>${activeOrder.restaurant.name}</strong> and slow down inside the glowing ring.`
-            : `🟢 Deliver to <strong>${activeOrder.house.name}</strong> and slow down inside the green zone.`}
+            ? `🟠 <strong>${activeOrder.pickupSpot.name}</strong>-এ গিয়ে কমলা রিংয়ের ভেতর থামুন।`
+            : `🟢 <strong>${activeOrder.dropSpot.name}</strong>-এ গিয়ে সবুজ জোনে থামুন।`}
         </div>
         <div class="order-meta">
           <span class="order-reward">৳ ${activeOrder.reward}</span>
           <span class="order-dist">${d} m left</span>
         </div>
-        <button class="btn btn-danger" style="width:100%;min-height:42px;font-size:13px;" id="cancelOrderBtn">Cancel Order</button>
+        <button class="btn btn-danger" style="width:100%;min-height:42px;font-size:13px;" id="cancelOrderBtn">Cancel</button>
       </div>
     `;
   } else {
     html += `
       <div class="phone-empty">
         <div style="font-size:28px;margin-bottom:6px;">📡</div>
-        <strong>Waiting for next order…</strong><br/>
-        Keep cruising the city — new orders ring automatically every few seconds!
+        <strong>${currentVehicle.roleBn} খোঁজা হচ্ছে…</strong><br/>
+        শহরে চালাতে থাকুন — কয়েক সেকেন্ডের মধ্যেই নতুন ট্রিপ / অর্ডার রিং হবে!
       </div>
     `;
   }
@@ -8097,7 +8336,7 @@ function animate(now) {
     let targetSteer = 0;
     if (input.left) targetSteer += 1;
     if (input.right) targetSteer -= 1;
-    const steerResp = v.id === "bicycle" || v.id === "motorcycle" ? 9.5 : 6.8;
+    const steerResp = (v.id === "bicycle" || v.id === "rickshaw" || v.id === "cng") ? 9.5 : 6.8;
     player.steer += (targetSteer - player.steer) * Math.min(1, dt * steerResp);
 
     const prevSpeed = player.speed;
@@ -8210,17 +8449,17 @@ function animate(now) {
     audio.updateEngine(spdRatio, v, true, player.rpm, input.brake, player.speed < -0.3, player.speed);
     audio.updateSpatialStreet(nearestTraffic, ambDist, ambulance.active, metroState);
 
-    // Tractor diesel exhaust smoke puffs
-    if (v.id === "tractor") {
+    // Truck / Bus diesel exhaust puffs on acceleration
+    if ((v.id === "truck" || v.id === "bus") && input.gas) {
       exhaustSmokeTimer -= dt;
       if (exhaustSmokeTimer <= 0) {
-        exhaustSmokeTimer = player.speed > 1 ? 0.14 : 0.42;
-        const sm = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.42 }));
-        const sx = player.x + fx * 2.1 + Math.cos(player.heading) * 0.38;
-        const sz = player.z + fz * 2.1 - Math.sin(player.heading) * 0.38;
-        sm.position.set(sx, player.y + v.eyeHeight + 0.65, sz);
+        exhaustSmokeTimer = 0.28;
+        const sm = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.28 }));
+        const sx = player.x - fx * 2.4 + Math.cos(player.heading) * 0.55;
+        const sz = player.z - fz * 2.4 - Math.sin(player.heading) * 0.55;
+        sm.position.set(sx, player.y + 0.55, sz);
         scene.add(sm);
-        particles.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.8, vy: 2.2, vz: (Math.random() - 0.5) * 0.8, life: 0.85, maxLife: 0.85, gravity: 0 });
+        particles.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.6, vy: 1.4, vz: (Math.random() - 0.5) * 0.6, life: 0.7, maxLife: 0.7, gravity: 0 });
       }
     }
 
@@ -8296,10 +8535,10 @@ function animate(now) {
       extDriver.headGrp.rotation.x = input.brake ? 0.08 : -speedNorm * 0.06;
 
       // Torso leans forward slightly with acceleration & banks with steering
-      const paceLean = v.id === "bicycle" ? -speedNorm * 0.16 : v.id === "motorcycle" ? -speedNorm * 0.12 : 0;
+      const paceLean = (v.id === "bicycle" || v.id === "rickshaw") ? -speedNorm * 0.16 : v.id === "cng" ? -speedNorm * 0.06 : 0;
       const brakeSit = input.brake ? 0.08 : 0;
       extDriver.torsoGrp.rotation.x = extDriver.baseTorsoLean + paceLean + brakeSit;
-      extDriver.torsoGrp.rotation.z = -steerVal * (v.id === "bicycle" || v.id === "motorcycle" ? 0.14 : 0.05);
+      extDriver.torsoGrp.rotation.z = -steerVal * ((v.id === "bicycle" || v.id === "rickshaw") ? 0.14 : 0.05);
 
       // Arms actively steer handlebars or steering wheel!
       const reachDelta = steerVal * 0.24;
@@ -8308,8 +8547,8 @@ function animate(now) {
       extDriver.forearmL.rotation.x = -0.32 - reachDelta * 0.4;
       extDriver.forearmR.rotation.x = -0.32 + reachDelta * 0.4;
 
-      // Bicycle active circular crank pedaling synced to wheel speed!
-      if (v.id === "bicycle" && extCrankPivot) {
+      // Bicycle & Rickshaw active circular crank pedaling synced to wheel speed!
+      if ((v.id === "bicycle" || v.id === "rickshaw") && extCrankPivot) {
         extPedalPhase += player.speed * dt * 2.9;
         extCrankPivot.rotation.x = -extPedalPhase;
         if (extPedalL) extPedalL.rotation.x = extPedalPhase;
@@ -8382,14 +8621,14 @@ function animate(now) {
             confirmPromptPhase = activeOrder.phase;
             const isDrop = activeOrder.phase === "dropoff";
             confirmCard.classList.toggle("dropoff", isDrop);
-            document.getElementById("confirmBadge").textContent = isDrop ? "Customer Location Reached" : "Restaurant Reached";
-            document.getElementById("confirmTitle").textContent = isDrop ? activeOrder.house.name : activeOrder.restaurant.name;
+            document.getElementById("confirmBadge").textContent = isDrop ? activeOrder.dropBadge : activeOrder.pickupBadge;
+            document.getElementById("confirmTitle").textContent = isDrop ? activeOrder.dropSpot.name : activeOrder.pickupSpot.name;
             document.getElementById("confirmSub").textContent = isDrop
               ? `${activeOrder.customer} · ${activeOrder.meal} · ৳ ${activeOrder.reward}`
-              : `Order #${activeOrder.id}: ${activeOrder.meal}`;
+              : `#${activeOrder.id}: ${activeOrder.meal}`;
             const btn = document.getElementById("confirmActionBtn");
             btn.className = "btn " + (isDrop ? "btn-emerald" : "btn-primary");
-            btn.textContent = isDrop ? "✅ ডেলিভারি কনফার্ম করুন" : "📦 অর্ডার পিকআপ করুন";
+            btn.textContent = isDrop ? activeOrder.dropActionLabel : activeOrder.pickupActionLabel;
             haptic("click");
           }
           confirmCard.classList.add("active");
