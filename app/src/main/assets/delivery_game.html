@@ -2512,11 +2512,13 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
 wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x6fc4ff);
-scene.fog = new THREE.FogExp2(0x9bd7ff, 0.0030);
+scene.background = new THREE.Color(0x6ab4eb);
+scene.fog = new THREE.FogExp2(0xbcdcf4, 0.0017);
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 540);
 const playerVehicleGroup = new THREE.Group();
@@ -2572,7 +2574,7 @@ for (let li = 0; li < 5; li++) {
 // 2D CUTE CHIBI VECTOR CARTOON SHADING & INK OUTLINE SYSTEM
 // ============================================================
 const TOON_GRADIENT = (() => {
-  const data = new Uint8Array([198, 232, 255]);
+  const data = new Uint8Array([186, 224, 255]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.LuminanceFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
@@ -2580,25 +2582,27 @@ const TOON_GRADIENT = (() => {
   return tex;
 })();
 
-const CARTOON_INK_HEX = 0x261a14;
-const CARTOON_INK_CSS = "#2a1810";
+const CARTOON_INK_HEX = 0x1b202a;
+const CARTOON_INK_CSS = "#1b202a";
 const CARTOON_INK_MAT = new THREE.MeshBasicMaterial({ color: CARTOON_INK_HEX, side: THREE.BackSide });
 
 function toonMat(color, extra = {}) {
   return new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: TOON_GRADIENT }, extra));
 }
 
-function addOutline(mesh, thickness = 0.14) {
+function addOutline(mesh, thickness = 0.08) {
   if (!mesh || !mesh.geometry) return mesh;
   const g = mesh.geometry;
   if (!g.boundingBox) g.computeBoundingBox();
   const sz = new THREE.Vector3();
   g.boundingBox.getSize(sz);
+  // Subtle crisp ink rim (never overly heavy/blocky on large buildings or small human limbs)
+  const rim = Math.min(thickness, 0.058);
   const out = new THREE.Mesh(g, CARTOON_INK_MAT);
   out.scale.set(
-    sz.x > 0.02 ? (sz.x + thickness * 2) / sz.x : 1.07,
-    sz.y > 0.02 ? (sz.y + thickness * 2) / sz.y : 1.07,
-    sz.z > 0.02 ? (sz.z + thickness * 2) / sz.z : 1.07
+    sz.x > 0.02 ? (sz.x + rim * 2) / sz.x : 1.04,
+    sz.y > 0.02 ? (sz.y + rim * 2) / sz.y : 1.04,
+    sz.z > 0.02 ? (sz.z + rim * 2) / sz.z : 1.04
   );
   mesh.add(out);
   return mesh;
@@ -2654,27 +2658,52 @@ function makeSignTexture(text, subText, bg, fg, accent) {
   return tex;
 }
 
-// Utility: cute vector cartoon window grid texture with thick dark outlines
+// Realistic Urban Architectural Window & Concrete Facade Texture
 function makeWindowTexture(baseHex, litHex) {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 256;
   const g = c.getContext("2d");
   g.fillStyle = baseHex;
   g.fillRect(0, 0, 256, 256);
-  // Subtle vector brick/horizontal bands
-  g.fillStyle = "rgba(255,255,255,0.16)";
-  g.fillRect(0, 0, 256, 10);
-  for (let y = 18; y < 244; y += 46) {
-    for (let x = 16; x < 242; x += 44) {
-      drawRoundedRectPath(g, x, y, 28, 32, 6);
-      g.fillStyle = Math.random() > 0.2 ? litHex : "#475569";
-      g.fill();
-      g.lineWidth = 4;
-      g.strokeStyle = CARTOON_INK_CSS;
+  // Subtle concrete/plaster weathering & floor cornice trim
+  for (let i = 0; i < 65; i++) {
+    g.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.035)" : "rgba(255,255,255,0.05)";
+    g.fillRect((i * 47) % 240, (i * 83) % 246, 24, 6);
+  }
+  for (let y = 0; y < 256; y += 48) {
+    g.fillStyle = "rgba(0,0,0,0.08)";
+    g.fillRect(0, y, 256, 4);
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    g.fillRect(0, y + 4, 256, 3);
+  }
+  for (let y = 14; y < 244; y += 48) {
+    for (let x = 14; x < 244; x += 46) {
+      // Concrete recess frame
+      g.fillStyle = "rgba(15,23,42,0.22)";
+      g.fillRect(x - 2, y - 2, 32, 34);
+      const isLit = Math.random() > 0.34;
+      drawRoundedRectPath(g, x, y, 28, 30, 3);
+      if (isLit) {
+        g.fillStyle = litHex;
+        g.fill();
+      } else {
+        const glassGrad = g.createLinearGradient(x, y, x + 28, y + 30);
+        glassGrad.addColorStop(0, "#1e3a5f");
+        glassGrad.addColorStop(1, "#334155");
+        g.fillStyle = glassGrad;
+        g.fill();
+      }
+      g.lineWidth = 2;
+      g.strokeStyle = "#334155";
       g.stroke();
-      // Cute diagonal vector window shine
-      g.fillStyle = "rgba(255,255,255,0.55)";
-      g.fillRect(x + 5, y + 5, 16, 5);
+      // Window mullion & subtle reflection highlight
+      g.fillStyle = "rgba(30,41,59,0.55)";
+      g.fillRect(x + 13, y + 1, 2, 28);
+      g.fillStyle = "rgba(255,255,255,0.28)";
+      g.fillRect(x + 3, y + 3, 9, 4);
+      // Window sill
+      g.fillStyle = "rgba(241,245,249,0.65)";
+      g.fillRect(x - 3, y + 29, 34, 3);
     }
   }
   const tex = new THREE.CanvasTexture(c);
@@ -2682,31 +2711,28 @@ function makeWindowTexture(baseHex, litHex) {
   return tex;
 }
 
-// Soft flat pastel cartoon meadow grass texture
+// Natural Lush City Park Grass Texture
 const meadowTex = (() => {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 256;
   const g = c.getContext("2d");
-  g.fillStyle = "#7fd16b";
+  g.fillStyle = "#558c47";
   g.fillRect(0, 0, 256, 256);
-  g.fillStyle = "#6bc257";
-  for (let i = 0; i < 16; i++) {
-    const gx = (i * 53 + 17) % 236;
-    const gy = (i * 71 + 29) % 236;
-    g.beginPath(); g.ellipse(gx, gy, 18, 9, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#3f7d32"; g.lineWidth = 2.5; g.lineCap = "round";
-    g.beginPath(); g.moveTo(gx - 5, gy + 2); g.lineTo(gx - 8, gy - 8); g.stroke();
-    g.beginPath(); g.moveTo(gx + 3, gy + 2); g.lineTo(gx + 6, gy - 9); g.stroke();
+  for (let i = 0; i < 64; i++) {
+    const gx = (i * 53 + 17) % 246;
+    const gy = (i * 71 + 29) % 246;
+    g.fillStyle = i % 2 === 0 ? "#487c3b" : "#629b52";
+    g.beginPath(); g.ellipse(gx, gy, 14, 7, (i % 5) * 0.4, 0, Math.PI * 2); g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 36);
+  tex.repeat.set(38, 38);
   tex.encoding = THREE.sRGBEncoding;
   return tex;
 })();
 
-const groundMat = toonMat(0xffffff, { map: meadowTex });
+const groundMat = new THREE.MeshStandardMaterial({ map: meadowTex, roughness: 0.94, metalness: 0.0 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -2825,15 +2851,63 @@ for (let i = 0; i < 24; i++) {
 }
 scene.add(cloudGroup);
 
-// Build Prettier Bangladesh Roads, Medians, Stop Bars & Sidewalks
-const asphaltMat = toonMat(0x46515e);
-const roadBorderMat = new THREE.MeshBasicMaterial({ color: CARTOON_INK_HEX });
-const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-const curbMat = toonMat(0xf5eedc);
-const sidewalkMat = toonMat(0xf3ead8);
-const medianYellowMat = toonMat(0xfacc15);
-const medianDarkMat = toonMat(0x1e293b);
+// Realistic Urban Asphalt Tarmac & Sidewalk Paver Tile Textures
+const asphaltTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#313742";
+  g.fillRect(0, 0, 256, 256);
+  // Subtle wheel-wear tire tracks & mineral aggregate texture
+  g.fillStyle = "rgba(18, 22, 28, 0.24)";
+  g.fillRect(42, 0, 38, 256);
+  g.fillRect(176, 0, 38, 256);
+  for (let i = 0; i < 420; i++) {
+    const ax = (i * 73 + 11) % 256;
+    const ay = (i * 139 + 23) % 256;
+    g.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.045)" : "rgba(15,19,24,0.16)";
+    g.fillRect(ax, ay, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 24);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+})();
+
+const sidewalkTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#cfc7b9";
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "#b0a798";
+  g.lineWidth = 2;
+  for (let p = 0; p < 256; p += 32) {
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+  }
+  for (let i = 0; i < 120; i++) {
+    g.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)";
+    g.fillRect((i * 61) % 250, (i * 97) % 250, 4, 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+})();
+
+const asphaltMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88, metalness: 0.04 });
+const roadBorderMat = new THREE.MeshBasicMaterial({ color: 0x1e2530 });
+const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+const curbMat = toonMat(0xd6cfc2);
+const sidewalkMat = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.90, metalness: 0.02 });
+const medianYellowMat = toonMat(0xf59e0b);
+const medianDarkMat = toonMat(0x1f2937);
 
 ROAD_COORDS.forEach(coord => {
   const vr = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, 330), asphaltMat);
@@ -3352,16 +3426,16 @@ function addCollider(cx, cz, w, d) {
   });
 }
 
-// Realistic Dhaka Building Palettes (Warm Concrete, Cream, Terracotta, Teal Glass, Modern Slate)
+// Realistic Dhaka Building Palettes (Warm Sandstone, Terracotta Brick, Concrete Ivory, Glass Slate)
 const buildingPalettes = [
-  ["#f1e3d3", "#fef08a", "#e11d48"],
-  ["#e2d5c8", "#fde68a", "#0284c7"],
-  ["#d7e8ec", "#fef9c3", "#0d9488"],
-  ["#f3dec4", "#fed7aa", "#d97706"],
-  ["#dce6f2", "#e0f2fe", "#2563eb"],
-  ["#edd4cb", "#fef08a", "#db2777"],
-  ["#e6ebd8", "#fef9c3", "#16a34a"],
-  ["#e4dce8", "#fde68a", "#7c3aed"]
+  ["#e8dccb", "#fde68a", "#c2410c"],
+  ["#dfd4c6", "#fef08a", "#0369a1"],
+  ["#d2dfe3", "#fef3c7", "#0f766e"],
+  ["#e5cdb9", "#fed7aa", "#b45309"],
+  ["#d5dde8", "#e0f2fe", "#1d4ed8"],
+  ["#e3c8be", "#fef08a", "#be123c"],
+  ["#d8dfd2", "#fef9c3", "#15803d"],
+  ["#dad6df", "#fde68a", "#6d28d9"]
 ];
 
 const balconyRailMat = toonMat(0x334155);
@@ -3547,23 +3621,35 @@ BLOCK_CENTERS.forEach((bx, bi) => {
     addStreetLight(bx - 21.8, bz + 21.8);
     addStreetLight(bx + 21.8, bz - 21.8);
 
-    // Central Park Block (0, 0)
+    // Central Park Block (0, 0) - Manicured Turf, Brick Promenade Walkways & Fountain Plaza
     if (bx === 0 && bz === 0) {
-      const lawn = new THREE.Mesh(new THREE.BoxGeometry(40, 0.26, 40), toonMat(0x86efac));
+      const lawn = new THREE.Mesh(new THREE.BoxGeometry(40, 0.26, 40), new THREE.MeshStandardMaterial({ color: 0x4e8543, roughness: 0.92 }));
       lawn.position.set(0, 0.15, 0);
       lawn.receiveShadow = true;
       scene.add(lawn);
 
-      const basin = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.8, 1.1, 16), toonMat(0xf8fafc)), 0.14);
+      const walkMat = new THREE.MeshStandardMaterial({ color: 0xc29b82, roughness: 0.90 });
+      const wNS = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 42), walkMat);
+      wNS.position.set(0, 0.16, 0); wNS.receiveShadow = true; scene.add(wNS);
+      const wEW = new THREE.Mesh(new THREE.BoxGeometry(42, 0.28, 4.2), walkMat);
+      wEW.position.set(0, 0.16, 0); wEW.receiveShadow = true; scene.add(wEW);
+
+      const basin = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.8, 1.1, 20), toonMat(0xe7e5e4)), 0.05);
       basin.position.set(0, 0.75, 0);
       scene.add(basin);
-      const water = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 0.9, 16), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.18, metalness: 0.2 }));
       water.position.set(0, 0.9, 0);
       scene.add(water);
-      const spire = addOutline(new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.2, 8), toonMat(0xfef08a)), 0.12);
+      const spire = addOutline(new THREE.Mesh(new THREE.ConeGeometry(1.0, 4.1, 10), toonMat(0xf59e0b)), 0.05);
       spire.position.set(0, 2.8, 0);
       scene.add(spire);
       addCollider(0, 0, 12, 12);
+
+      // Park benches facing fountain
+      [[-8.5, 0, Math.PI / 2], [8.5, 0, -Math.PI / 2], [0, -8.5, 0], [0, 8.5, Math.PI]].forEach(([px, pz, ry]) => {
+        const b = addOutline(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.52, 0.75), toonMat(0x92400e)), 0.03);
+        b.position.set(px, 0.52, pz); b.rotation.y = ry; scene.add(b);
+      });
 
       const offsets = [[-15,-15],[15,-15],[-15,15],[15,15],[0,-16],[0,16],[-16,0],[16,0]];
       offsets.forEach(([ox, oz], oi) => {
@@ -3696,6 +3782,61 @@ HOUSES.forEach(h => {
   scene.add(houseGroup);
   addCollider(h.hx, h.hz, 8.6, 8.8);
 });
+
+// Realistic Urban Dhaka Street Props: Highway Direction Gantries, Roadside Tea Stalls & Zebra Bollards
+(function buildCityStreetLife() {
+  const gantrySteel = toonMat(0x475569);
+  const highwayGantries = [
+    { x: -30, z: -98, horiz: false, top: "GULSHAN · BANANI ▲", sub: "CENTRAL AVENUE" },
+    { x: 30,  z: 98,  horiz: false, top: "FARMGATE · MOTIJHEEL ▲", sub: "MRT-6 CORRIDOR" },
+    { x: -60, z: 30,  horiz: true,  top: "DHANMONDI · LALBAGH ▶", sub: "WEST RING ROAD" }
+  ];
+  highwayGantries.forEach(hg => {
+    const gg = new THREE.Group();
+    const p1 = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.8, 8), gantrySteel), 0.03);
+    const p2 = p1.clone();
+    if (hg.horiz) {
+      p1.position.set(hg.x, 3.4, hg.z - 7.8);
+      p2.position.set(hg.x, 3.4, hg.z + 7.8);
+    } else {
+      p1.position.set(hg.x - 7.8, 3.4, hg.z);
+      p2.position.set(hg.x + 7.8, 3.4, hg.z);
+    }
+    gg.add(p1, p2);
+    const beam = addOutline(new THREE.Mesh(
+      hg.horiz ? new THREE.BoxGeometry(0.32, 0.34, 16.2) : new THREE.BoxGeometry(16.2, 0.34, 0.32),
+      gantrySteel
+    ), 0.03);
+    beam.position.set(hg.x, 6.75, hg.z);
+    gg.add(beam);
+    const gTex = makeSignTexture(hg.top, hg.sub, "#14532d", "#ffffff", "#86efac");
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.2), new THREE.MeshBasicMaterial({ map: gTex, side: THREE.DoubleSide, transparent: true }));
+    board.position.set(hg.x, 6.8, hg.z);
+    if (hg.horiz) board.rotation.y = Math.PI / 2;
+    gg.add(board);
+    scene.add(gg);
+  });
+
+  // Roadside Dhaka Tea & Snack Kiosks + Shade Umbrellas + Flower Planters along sidewalks
+  const kioskSpots = [
+    [-41, -38, "#dc2626"], [-41, 22, "#0284c7"], [19, -38, "#d97706"],
+    [79, 22, "#059669"],   [-101, -38, "#7c3aed"], [79, -78, "#e11d48"]
+  ];
+  kioskSpots.forEach(([kx, kz, umbHex]) => {
+    const kg = new THREE.Group();
+    const cart = addOutline(new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 1.35), toonMat(0x92400e)), 0.035);
+    cart.position.y = 0.92; kg.add(cart);
+    const counter = addOutline(new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 1.55), toonMat(0xe2e8f0)), 0.025);
+    counter.position.y = 1.62; kg.add(counter);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), gantrySteel);
+    pole.position.y = 2.4; kg.add(pole);
+    const umb = addOutline(new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.65, 8), toonMat(umbHex)), 0.035);
+    umb.position.y = 3.5; kg.add(umb);
+    kg.position.set(kx, 0, kz);
+    scene.add(kg);
+    addCollider(kx, kz, 2.2, 1.5);
+  });
+})();
 
 // ============================================================
 // DRIVABLE DHAKA FLYOVERS, FOOT OVERBRIDGE, METRO RAIL & BUS STATIONS
@@ -4380,29 +4521,43 @@ let throttleGripR = null;
 
 function makeHand(x, y, z, sleeveHex, gloved = false, withFingers = false) {
   const g = new THREE.Group();
-  const skinMat = toonMat(gloved ? 0x334155 : 0xf6c9a5);
+  const skinMat = toonMat(gloved ? 0x283142 : 0xd89c72);
   const sleeveMat = toonMat(sleeveHex);
 
-  // Palm/fist with cartoon ink outline
-  const fist = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.072, 0.11), skinMat), 0.012);
-  g.add(fist);
+  // Anatomical Palm + Thumb + Knuckles
+  const palm = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.058, 0.105), skinMat), 0.008);
+  g.add(palm);
 
-  // Articulated front fingers (squeeze brake lever on bike/bicycle!)
+  const thumb = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.068, 8), skinMat), 0.006);
+  thumb.rotation.z = x < 0 ? -0.65 : 0.65;
+  thumb.rotation.x = -0.35;
+  thumb.position.set(x < 0 ? 0.052 : -0.052, 0.012, -0.025);
+  g.add(thumb);
+
+  // Articulated curled fingers (squeeze brake lever cleanly)
   let fingers = null;
   if (withFingers) {
-    fingers = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.032, 0.075), skinMat), 0.009);
-    fingers.position.set(0, 0.015, -0.065);
+    fingers = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.030, 0.072), skinMat), 0.006);
+    fingers.position.set(0, 0.014, -0.062);
     g.add(fingers);
   }
 
-  // Forearm stretching back toward driver shoulder
-  const arm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.42, 8), skinMat), 0.012);
+  // Wristwatch on left hand for realistic human detail
+  if (x < 0) {
+    const watchStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.024, 10), toonMat(0x1e293b));
+    watchStrap.rotation.x = Math.PI / 2 + 0.28;
+    watchStrap.position.set(-0.01, -0.022, 0.065);
+    g.add(watchStrap);
+  }
+
+  // Tapered Forearm stretching naturally toward rider's elbow/shoulder
+  const arm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.054, 0.40, 10), skinMat), 0.008);
   arm.rotation.x = Math.PI / 2 + 0.28;
   arm.position.set(x > 0 ? 0.05 : -0.05, -0.09, 0.22);
   g.add(arm);
 
-  // Jacket/jersey sleeve cuff
-  const sleeve = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.28, 8), sleeveMat), 0.014);
+  // Delivery jacket/polo sleeve cuff
+  const sleeve = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.28, 10), sleeveMat), 0.010);
   sleeve.rotation.x = Math.PI / 2 + 0.28;
   sleeve.position.set(x > 0 ? 0.08 : -0.08, -0.14, 0.38);
   g.add(sleeve);
@@ -4895,7 +5050,7 @@ function buildCockpit(vehicle) {
 }
 
 /* ============================================================
-   6B. 3RD-PERSON & OVERHEAD 3D EXTERIOR PLAYER VEHICLES + CHIBI RIDER
+   6B. 3RD-PERSON & OVERHEAD 3D EXTERIOR PLAYER VEHICLES + LIFELIKE HUMAN DRIVER
    ============================================================ */
 const playerExteriorGroup = new THREE.Group();
 playerVehicleGroup.add(playerExteriorGroup);
@@ -4903,9 +5058,229 @@ playerVehicleGroup.add(playerExteriorGroup);
 let activeExtVehicle = null;
 let extWheels = [];
 let extSteerFront = null;
+let extSteerWheel = null;
+let extCrankPivot = null;
+let extPedalL = null;
+let extPedalR = null;
+let extDriver = null;
+let extPedalPhase = 0;
 let extBrakeLampMat = null;
 let extHeadlampMat = null;
 let extCargoBox = null;
+
+function buildHumanDriver(opts = {}) {
+  const {
+    jacketColor = 0x0f766e,
+    pantsColor = 0x1e293b,
+    helmetColor = 0x22c55e,
+    helmetStyle = "bicycle", // "bicycle", "moto", "cap"
+    showBackpack = true,
+    showLegs = true,
+    torsoLean = -0.26,
+    armReachPitch = -0.92,
+    armSpread = 0.24
+  } = opts;
+
+  const root = new THREE.Group();
+  const skinMat = toonMat(0xd89c72);
+  const hairMat = toonMat(0x1b1614);
+  const jacketMat = toonMat(jacketColor);
+  const pantsMat = toonMat(pantsColor);
+  const shoeMat = toonMat(0x1e293b);
+  const soleMat = toonMat(0xf8fafc);
+  const helmMat = toonMat(helmetColor);
+  const bagMat = toonMat(0xea580c);
+
+  // Pelvis / Hips (seated on saddle/seat)
+  const pelvis = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.22), pantsMat), 0.015);
+  pelvis.castShadow = true;
+  root.add(pelvis);
+
+  // Articulated Torso + Shoulders + Delivery Backpack
+  const torsoGrp = new THREE.Group();
+  torsoGrp.position.set(0, 0.06, 0);
+  torsoGrp.rotation.x = torsoLean;
+  root.add(torsoGrp);
+
+  const chest = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.44, 12), jacketMat), 0.018);
+  chest.scale.set(1.12, 1.0, 0.72);
+  chest.position.set(0, 0.24, 0);
+  chest.castShadow = true;
+  torsoGrp.add(chest);
+
+  // Reflective chest safety vest stripe
+  const vestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.24), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+  vestStripe.position.set(0, 0.22, 0);
+  torsoGrp.add(vestStripe);
+
+  // Rounded Human Shoulders (deltoids)
+  [-0.20, 0.20].forEach(sx => {
+    const sh = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), jacketMat), 0.012);
+    sh.position.set(sx, 0.41, 0);
+    torsoGrp.add(sh);
+  });
+
+  // Delivery Thermal Backpack with Straps (visible on bicycle/motorcycle riders!)
+  if (showBackpack) {
+    const pack = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.36, 0.17), bagMat), 0.018);
+    pack.position.set(0, 0.27, 0.19);
+    pack.castShadow = true;
+    torsoGrp.add(pack);
+    const packTrim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.18), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    packTrim.position.set(0, 0.24, 0.19);
+    torsoGrp.add(packTrim);
+    [-0.10, 0.10].forEach(stx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.22), toonMat(0x1e293b));
+      strap.position.set(stx, 0.27, 0.05);
+      torsoGrp.add(strap);
+    });
+  }
+
+  // Lifelike Human Neck + Sculpted Head & Recognizable Face
+  const neck = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.10, 10), skinMat), 0.010);
+  neck.position.set(0, 0.49, -0.01);
+  torsoGrp.add(neck);
+
+  const headGrp = new THREE.Group();
+  headGrp.position.set(0, 0.59, -0.02);
+  torsoGrp.add(headGrp);
+
+  const cranium = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), skinMat), 0.014);
+  cranium.scale.set(0.88, 1.05, 0.96);
+  headGrp.add(cranium);
+
+  const jaw = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.075, 0.11), skinMat), 0.010);
+  jaw.position.set(0, -0.052, -0.02);
+  headGrp.add(jaw);
+
+  // Nose, Eyes, Eyebrows & Ears so he looks unmistakably human!
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.042, 0.036), skinMat);
+  nose.position.set(0, -0.01, -0.108);
+  headGrp.add(nose);
+
+  [-0.038, 0.038].forEach(ex => {
+    const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.012), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    sclera.position.set(ex, 0.016, -0.102);
+    headGrp.add(sclera);
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.014, 0.014), new THREE.MeshBasicMaterial({ color: 0x1e1916 }));
+    pupil.position.set(ex, 0.016, -0.104);
+    headGrp.add(pupil);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.010, 0.012), hairMat);
+    brow.position.set(ex, 0.035, -0.103);
+    headGrp.add(brow);
+  });
+
+  [-0.102, 0.102].forEach(erx => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), skinMat);
+    ear.scale.set(0.55, 1.0, 0.75);
+    ear.position.set(erx, -0.01, 0.01);
+    headGrp.add(ear);
+  });
+
+  const hair = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat), 0.010);
+  hair.position.set(0, 0.02, 0.015);
+  headGrp.add(hair);
+
+  if (helmetStyle === "bicycle") {
+    const shell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.132, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), helmMat), 0.012);
+    shell.position.set(0, 0.028, 0.005);
+    headGrp.add(shell);
+  } else if (helmetStyle === "moto") {
+    const shell = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.138, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.68), helmMat), 0.014);
+    shell.position.set(0, 0.02, 0.012);
+    headGrp.add(shell);
+    // Raised clear commuter visor so rider face remains clearly visible!
+    const visor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.20, 0.065, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45, roughness: 0.15 })
+    );
+    visor.position.set(0, 0.055, -0.11);
+    visor.rotation.x = -0.35;
+    headGrp.add(visor);
+  } else {
+    // Delivery Baseball Cap for Car / Truck / Bus / Tractor
+    const cap = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.124, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), helmMat), 0.010);
+    cap.position.set(0, 0.032, 0.01);
+    headGrp.add(cap);
+    const brim = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.10), helmMat), 0.006);
+    brim.position.set(0, 0.055, -0.12);
+    headGrp.add(brim);
+  }
+
+  // Articulated Left & Right Arms + Elbows + Forearms + Hands
+  const makeArmChain = (sideSign) => {
+    const shoulderPivot = new THREE.Group();
+    shoulderPivot.position.set(sideSign * 0.21, 0.40, -0.02);
+    shoulderPivot.rotation.set(armReachPitch, 0, sideSign * -0.08);
+
+    const upperArm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.27, 8), jacketMat), 0.010);
+    upperArm.position.y = -0.135;
+    shoulderPivot.add(upperArm);
+
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.26, 0);
+    elbow.rotation.x = -0.32;
+    shoulderPivot.add(elbow);
+
+    const forearm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.25, 8), skinMat), 0.008);
+    forearm.position.y = -0.125;
+    elbow.add(forearm);
+
+    const hand = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.068, 0.065), skinMat), 0.008);
+    hand.position.set(0, -0.25, -0.01);
+    elbow.add(hand);
+
+    torsoGrp.add(shoulderPivot);
+    return { shoulderPivot, elbow };
+  };
+  const aL = makeArmChain(-1);
+  const aR = makeArmChain(1);
+
+  // Articulated Left & Right Legs + Knees + Shins + Sneakers
+  const makeLegChain = (sideSign) => {
+    const hipPivot = new THREE.Group();
+    hipPivot.position.set(sideSign * 0.12, -0.02, 0.0);
+    const thigh = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.34, 8), pantsMat), 0.012);
+    thigh.position.y = -0.17;
+    hipPivot.add(thigh);
+
+    const kneePivot = new THREE.Group();
+    kneePivot.position.set(0, -0.33, 0);
+    hipPivot.add(kneePivot);
+
+    const shin = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.040, 0.34, 8), pantsMat), 0.010);
+    shin.position.y = -0.17;
+    kneePivot.add(shin);
+
+    const shoe = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.068, 0.19), shoeMat), 0.010);
+    shoe.position.set(0, -0.35, -0.04);
+    kneePivot.add(shoe);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.020, 0.195), soleMat);
+    sole.position.set(0, -0.38, -0.04);
+    kneePivot.add(sole);
+
+    if (showLegs) root.add(hipPivot);
+    return { hipPivot, kneePivot };
+  };
+  const lL = makeLegChain(-1);
+  const lR = makeLegChain(1);
+
+  return {
+    group: root,
+    torsoGrp,
+    headGrp,
+    armL: aL.shoulderPivot,
+    forearmL: aL.elbow,
+    armR: aR.shoulderPivot,
+    forearmR: aR.elbow,
+    hipL: lL.hipPivot,
+    kneeL: lL.kneePivot,
+    hipR: lR.hipPivot,
+    kneeR: lR.kneePivot,
+    baseTorsoLean: torsoLean,
+    baseArmPitch: armReachPitch
+  };
+}
 
 function buildExteriorVehicle(vehicle) {
   if (activeExtVehicle) {
@@ -4914,6 +5289,11 @@ function buildExteriorVehicle(vehicle) {
   }
   extWheels = [];
   extSteerFront = null;
+  extSteerWheel = null;
+  extCrankPivot = null;
+  extPedalL = null;
+  extPedalR = null;
+  extDriver = null;
   extBrakeLampMat = null;
   extHeadlampMat = null;
   extCargoBox = null;
@@ -4921,19 +5301,22 @@ function buildExteriorVehicle(vehicle) {
   const g = new THREE.Group();
   const bodyMat = toonMat(vehicle.color);
   const darkMat = toonMat(0x334155);
-  const tireMat = toonMat(0x261a14);
-  const rimMat = toonMat(0xf1f5f9);
-  const glassMat = toonMat(0x7dd3fc);
-  const skinMat = toonMat(0xf6c9a5);
-  const helmetMat = toonMat(vehicle.id === "bicycle" ? 0x22c55e : 0xf97316);
-  const jacketMat = toonMat(0x0284c7);
+  const tireMat = toonMat(0x1f242c);
+  const rimMat = toonMat(0xe2e8f0);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xbae6fd,
+    transparent: true,
+    opacity: 0.44,
+    roughness: 0.12,
+    metalness: 0.15
+  });
 
   const addExtWheel = (wx, wy, wz, rad, wid) => {
     const wg = new THREE.Group();
-    const tire = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, wid, 12), tireMat), 0.045);
+    const tire = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, wid, 14), tireMat), 0.03);
     tire.rotation.z = Math.PI / 2;
     wg.add(tire);
-    const rim = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.56, rad * 0.56, wid + 0.02, 10), rimMat), 0.02);
+    const rim = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.58, rad * 0.58, wid + 0.02, 12), rimMat), 0.015);
     rim.rotation.z = Math.PI / 2;
     wg.add(rim);
     wg.position.set(wx, wy, wz);
@@ -4945,45 +5328,90 @@ function buildExteriorVehicle(vehicle) {
   let rearZ = 1.0, frontZ = -1.0, lampW = 0.35, lampY = 0.72;
 
   if (vehicle.id === "bicycle") {
-    const frame = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 1.15), bodyMat), 0.035);
-    frame.position.set(0, 0.65, 0); frame.castShadow = true; g.add(frame);
+    // Detailed bicycle tubular diamond frame + crankset + pedals
+    const topTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 8), bodyMat), 0.012);
+    topTube.rotation.x = Math.PI / 2; topTube.position.set(0, 0.80, -0.06); g.add(topTube);
+    const seatTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.54, 8), bodyMat), 0.012);
+    seatTube.rotation.x = -0.22; seatTube.position.set(0, 0.62, 0.18); g.add(seatTube);
+    const downTube = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.68, 8), bodyMat), 0.012);
+    downTube.rotation.x = 0.82; downTube.position.set(0, 0.58, -0.14); g.add(downTube);
+    const saddle = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.28), tireMat), 0.015);
+    saddle.position.set(0, 0.90, 0.22); g.add(saddle);
 
+    // Steering fork + wide handlebars turning with steering input!
     const steerGrp = new THREE.Group();
-    steerGrp.position.set(0, 0.92, -0.52);
-    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.76, 8), rimMat), 0.015);
-    bar.rotation.z = Math.PI / 2; bar.position.y = 0.14; steerGrp.add(bar);
-    const fFork = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.65, 0.08), bodyMat), 0.02);
-    fFork.position.set(0, -0.22, -0.06); steerGrp.add(fFork);
-    const fWh = addExtWheel(0, -0.56, -0.10, 0.34, 0.09);
+    steerGrp.position.set(0, 0.90, -0.46);
+    const stem = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8), rimMat), 0.010);
+    stem.position.set(0, 0.06, 0); steerGrp.add(stem);
+    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.74, 8), rimMat), 0.012);
+    bar.rotation.z = Math.PI / 2; bar.position.y = 0.16; steerGrp.add(bar);
+    [-0.32, 0.32].forEach(gx => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 8), tireMat);
+      grip.rotation.z = Math.PI / 2; grip.position.set(gx, 0.16, 0); steerGrp.add(grip);
+    });
+    const fFork = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.06), bodyMat), 0.015);
+    fFork.position.set(0, -0.24, -0.06); steerGrp.add(fFork);
+    const fWh = addExtWheel(0, -0.56, -0.10, 0.34, 0.08);
     fWh.position.set(0, -0.56, -0.10);
     steerGrp.add(fWh);
     g.add(steerGrp);
     extSteerFront = steerGrp;
 
-    addExtWheel(0, 0.34, 0.62, 0.34, 0.09);
-    // Lifelike proportioned rider on bicycle
-    const torso = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.24), jacketMat), 0.035);
-    torso.position.set(0, 1.16, 0.16); torso.rotation.x = -0.32; torso.castShadow = true; g.add(torso);
-    const neck = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.10, 8), skinMat), 0.02);
-    neck.position.set(0, 1.46, 0.06); g.add(neck);
-    const head = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), helmetMat), 0.035);
-    head.scale.set(0.92, 1.08, 1.0);
-    head.position.set(0, 1.60, 0.03); g.add(head);
+    addExtWheel(0, 0.34, 0.62, 0.34, 0.08);
 
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), toonMat(0xf97316)), 0.04);
-    extCargoBox.position.set(0, 0.96, 0.62);
+    // Rotating bottom-bracket crankset + left/right pedals!
+    const crankPivot = new THREE.Group();
+    crankPivot.position.set(0, 0.36, 0.08);
+    const chainring = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.03, 12), rimMat);
+    chainring.rotation.z = Math.PI / 2;
+    crankPivot.add(chainring);
+    const crankArmL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.035), rimMat);
+    crankArmL.position.set(-0.10, -0.08, 0); crankPivot.add(crankArmL);
+    const pedalL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
+    pedalL.position.set(-0.14, -0.16, 0); crankPivot.add(pedalL);
+    const crankArmR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 0.035), rimMat);
+    crankArmR.position.set(0.10, 0.08, 0); crankPivot.add(crankArmR);
+    const pedalR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.08), tireMat);
+    pedalR.position.set(0.14, 0.16, 0); crankPivot.add(pedalR);
+    g.add(crankPivot);
+    extCrankPivot = crankPivot;
+    extPedalL = pedalL;
+    extPedalR = pedalR;
+
+    // Lifelike Articulated Human Cyclist gripping handlebars & pedaling!
+    extDriver = buildHumanDriver({
+      jacketColor: 0x0d9488,
+      pantsColor: 0x1e293b,
+      helmetColor: 0x22c55e,
+      helmetStyle: "bicycle",
+      showBackpack: true,
+      showLegs: true,
+      torsoLean: -0.34,
+      armReachPitch: -0.82
+    });
+    extDriver.group.position.set(0, 0.92, 0.18);
+    g.add(extDriver.group);
+
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), toonMat(0xea580c)), 0.03);
+    extCargoBox.position.set(0, 0.92, 0.62);
     g.add(extCargoBox);
-    rearZ = 0.96; frontZ = -0.68; lampW = 0; lampY = 0.68;
+    rearZ = 0.96; frontZ = -0.68; lampW = 0; lampY = 0.72;
   } else if (vehicle.id === "motorcycle") {
-    const body = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 1.62), bodyMat), 0.05);
-    body.position.set(0, 0.66, 0.04); body.castShadow = true; g.add(body);
-    const tank = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.30, 0.58), bodyMat), 0.045);
-    tank.position.set(0, 0.96, -0.25); g.add(tank);
+    const body = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 1.60), bodyMat), 0.04);
+    body.position.set(0, 0.64, 0.04); body.castShadow = true; g.add(body);
+    const tank = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.56), bodyMat), 0.035);
+    tank.position.set(0, 0.94, -0.24); g.add(tank);
+    const seat = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.68), tireMat), 0.025);
+    seat.position.set(0, 0.88, 0.24); g.add(seat);
 
     const steerGrp = new THREE.Group();
-    steerGrp.position.set(0, 0.96, -0.62);
-    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.82, 8), rimMat), 0.015);
+    steerGrp.position.set(0, 0.96, -0.60);
+    const bar = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.80, 8), rimMat), 0.012);
     bar.rotation.z = Math.PI / 2; bar.position.y = 0.12; steerGrp.add(bar);
+    [-0.34, 0.34].forEach(gx => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.15, 8), tireMat);
+      grip.rotation.z = Math.PI / 2; grip.position.set(gx, 0.12, 0); steerGrp.add(grip);
+    });
     const fWh = addExtWheel(0, -0.58, -0.14, 0.36, 0.15);
     fWh.position.set(0, -0.58, -0.14);
     steerGrp.add(fWh);
@@ -4991,41 +5419,67 @@ function buildExteriorVehicle(vehicle) {
     extSteerFront = steerGrp;
 
     addExtWheel(0, 0.36, 0.72, 0.36, 0.16);
-    // Lifelike proportioned rider on motorcycle
-    const torso = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.56, 0.26), jacketMat), 0.035);
-    torso.position.set(0, 1.20, 0.18); torso.rotation.x = -0.28; torso.castShadow = true; g.add(torso);
-    const neck = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.10, 8), skinMat), 0.02);
-    neck.position.set(0, 1.50, 0.09); g.add(neck);
-    const head = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 10), helmetMat), 0.035);
-    head.scale.set(0.95, 1.06, 1.05);
-    head.position.set(0, 1.65, 0.06); g.add(head);
-    const visor = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.10), glassMat), 0.02);
-    visor.position.set(0, 1.65, -0.09); g.add(visor);
 
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.52), toonMat(0xf97316)), 0.045);
-    extCargoBox.position.set(0, 1.06, 0.74);
+    // Lifelike Human Motorcycle Courier gripping handlebars with knees tucked against tank!
+    extDriver = buildHumanDriver({
+      jacketColor: 0x0284c7,
+      pantsColor: 0x1e293b,
+      helmetColor: 0xea580c,
+      helmetStyle: "moto",
+      showBackpack: true,
+      showLegs: true,
+      torsoLean: -0.26,
+      armReachPitch: -0.92
+    });
+    extDriver.group.position.set(0, 0.93, 0.16);
+    extDriver.hipL.rotation.set(-0.75, 0.16, -0.12);
+    extDriver.kneeL.rotation.x = 1.25;
+    extDriver.hipR.rotation.set(-0.75, -0.16, 0.12);
+    extDriver.kneeR.rotation.x = 1.25;
+    g.add(extDriver.group);
+
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.50), toonMat(0xea580c)), 0.035);
+    extCargoBox.position.set(0, 1.04, 0.74);
     g.add(extCargoBox);
     rearZ = 1.06; frontZ = -0.88; lampW = 0; lampY = 0.78;
   } else if (vehicle.id === "tractor") {
-    const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 2.2), bodyMat), 0.08);
+    const hood = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 2.2), bodyMat), 0.055);
     hood.position.set(0, 1.05, -0.55); hood.castShadow = true; g.add(hood);
-    const cabRoof = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.18, 1.45), toonMat(0xf8fafc)), 0.06);
+    const cabRoof = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.16, 1.45), toonMat(0xf1f5f9)), 0.045);
     cabRoof.position.set(0, 2.42, 0.65); g.add(cabRoof);
     [-0.72, 0.72].forEach(px => {
-      const p = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.1, 0.10), darkMat), 0.03);
+      const p = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.1, 0.10), darkMat), 0.02);
       p.position.set(px, 1.85, 0.1); g.add(p);
       const p2 = p.clone(); p2.position.z = 1.25; g.add(p2);
     });
-    const pipe = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.1, 8), darkMat), 0.03);
+    const pipe = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.1, 8), darkMat), 0.02);
     pipe.position.set(0.45, 1.9, -1.1); g.add(pipe);
-    const dHead = addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), skinMat), 0.04);
-    dHead.position.set(0, 1.92, 0.65); g.add(dHead);
+
+    // Steering wheel + Lifelike Driver seated in Tractor Cab
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 8, 16), tireMat);
+    sw.position.set(0, 1.62, 0.34); sw.rotation.x = 0.65; g.add(sw);
+    extSteerWheel = sw;
+
+    extDriver = buildHumanDriver({
+      jacketColor: 0x0f766e,
+      pantsColor: 0x1e293b,
+      helmetColor: 0xea580c,
+      helmetStyle: "cap",
+      showBackpack: false,
+      showLegs: true,
+      torsoLean: -0.08,
+      armReachPitch: -1.12
+    });
+    extDriver.group.position.set(0, 1.28, 0.72);
+    extDriver.hipL.rotation.x = -1.25; extDriver.kneeL.rotation.x = 1.3;
+    extDriver.hipR.rotation.x = -1.25; extDriver.kneeR.rotation.x = 1.3;
+    g.add(extDriver.group);
 
     [-0.86, 0.86].forEach(wx => {
       addExtWheel(wx, 0.42, -1.25, 0.42, 0.24);
       addExtWheel(wx, 0.66, 0.95, 0.66, 0.36);
     });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.85), toonMat(0xf97316)), 0.05);
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.85), toonMat(0xea580c)), 0.04);
     extCargoBox.position.set(0, 1.35, 1.65);
     g.add(extCargoBox);
     rearZ = 2.08; frontZ = -1.68; lampW = 0.56; lampY = 0.98;
@@ -5033,44 +5487,88 @@ function buildExteriorVehicle(vehicle) {
     const isBus = vehicle.id === "bus";
     const len = isBus ? 6.2 : 5.1;
     const wid = isBus ? 2.3 : 2.15;
-    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.15, len), bodyMat), 0.09);
+    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.15, len), bodyMat), 0.06);
     lower.position.set(0, 1.0, 0); lower.castShadow = true; g.add(lower);
-    const cab = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.1, isBus ? 1.3 : 1.15, isBus ? len - 0.15 : 1.8), isBus ? toonMat(0xf8fafc) : bodyMat), 0.08);
+    const cab = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.1, isBus ? 1.3 : 1.15, isBus ? len - 0.15 : 1.8), isBus ? toonMat(0xf1f5f9) : bodyMat), 0.055);
     cab.position.set(0, isBus ? 2.2 : 2.12, isBus ? 0 : -1.55); cab.castShadow = true; g.add(cab);
-    const wind = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid - 0.24, 0.92, 0.10), glassMat), 0.04);
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(wid - 0.28, 0.88, 0.08), glassMat);
     wind.position.set(0, 2.15, isBus ? -len / 2 - 0.03 : -2.46); g.add(wind);
 
+    // Visible Driver + Rotating Steering Wheel inside Bus/Truck Cabin!
+    const cabZ = isBus ? -len / 2 + 0.55 : -1.85;
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 8, 16), tireMat);
+    sw.position.set(-0.42, 1.95, cabZ - 0.26); sw.rotation.x = 0.65; g.add(sw);
+    extSteerWheel = sw;
+
+    extDriver = buildHumanDriver({
+      jacketColor: isBus ? 0x0f766e : 0x0284c7,
+      pantsColor: 0x1e293b,
+      helmetColor: 0xea580c,
+      helmetStyle: "cap",
+      showBackpack: false,
+      showLegs: false,
+      torsoLean: -0.05,
+      armReachPitch: -1.18
+    });
+    extDriver.group.position.set(-0.42, 1.62, cabZ + 0.12);
+    g.add(extDriver.group);
+
     if (!isBus) {
-      const box = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.65, 3.1), toonMat(0xf8fafc)), 0.09);
+      const box = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid, 1.65, 3.1), toonMat(0xf1f5f9)), 0.06);
       box.position.set(0, 2.3, 0.95); box.castShadow = true; g.add(box);
     } else {
-      const sideG = addOutline(new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.82, len - 1.1), glassMat), 0.03);
+      const sideG = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.82, len - 1.1), glassMat);
       sideG.position.set(0, 2.22, 0.1); g.add(sideG);
     }
     [-wid * 0.45, wid * 0.45].forEach(wx => {
       addExtWheel(wx, 0.46, -len * 0.30, 0.46, 0.28);
       addExtWheel(wx, 0.46, len * 0.30, 0.46, 0.28);
     });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), toonMat(0xf97316)), 0.05);
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), toonMat(0xea580c)), 0.04);
     extCargoBox.position.set(0, isBus ? 3.15 : 3.4, 0.4);
     g.add(extCargoBox);
     rearZ = len / 2 + 0.04; frontZ = -len / 2 - 0.04; lampW = wid * 0.34; lampY = 0.86;
   } else {
-    // Hatchback Car
-    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.68, 4.1), bodyMat), 0.08);
+    // Hatchback Car with Semi-Transparent Glass & Visible Seated Deliveryman Steering!
+    const lower = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.68, 4.1), bodyMat), 0.055);
     lower.position.set(0, 0.68, 0); lower.castShadow = true; g.add(lower);
-    const cabin = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.64, 2.1), bodyMat), 0.07);
-    cabin.position.set(0, 1.32, 0.12); cabin.castShadow = true; g.add(cabin);
-    const sideW = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.46, 1.75), glassMat), 0.03);
-    sideW.position.set(0, 1.33, 0.12); g.add(sideW);
-    const fWind = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.58, 0.08), glassMat), 0.03);
-    fWind.position.set(0, 1.28, -0.92); fWind.rotation.x = 0.46; g.add(fWind);
+    const roofCap = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.12, 1.85), bodyMat), 0.04);
+    roofCap.position.set(0, 1.58, 0.16); roofCap.castShadow = true; g.add(roofCap);
+    // A/B/C roof pillars
+    [-0.78, 0.78].forEach(px => {
+      const aPil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.64, 0.09), darkMat);
+      aPil.position.set(px, 1.28, -0.78); aPil.rotation.x = 0.44; g.add(aPil);
+      const cPil = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.62, 0.14), bodyMat);
+      cPil.position.set(px, 1.28, 1.02); cPil.rotation.x = -0.32; g.add(cPil);
+    });
+    const sideW = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.48, 1.72), glassMat);
+    sideW.position.set(0, 1.28, 0.14); g.add(sideW);
+    const fWind = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.58, 0.06), glassMat);
+    fWind.position.set(0, 1.26, -0.82); fWind.rotation.x = 0.46; g.add(fWind);
+
+    // Steering Wheel + Lifelike Seated Driver visible inside car!
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 16), tireMat);
+    sw.position.set(-0.34, 1.12, -0.45); sw.rotation.x = 0.35; g.add(sw);
+    extSteerWheel = sw;
+
+    extDriver = buildHumanDriver({
+      jacketColor: 0x0f766e,
+      pantsColor: 0x1e293b,
+      helmetColor: 0xea580c,
+      helmetStyle: "cap",
+      showBackpack: false,
+      showLegs: false,
+      torsoLean: -0.06,
+      armReachPitch: -1.14
+    });
+    extDriver.group.position.set(-0.34, 0.86, -0.08);
+    g.add(extDriver.group);
 
     [-0.92, 0.92].forEach(wx => {
       addExtWheel(wx, 0.38, -1.28, 0.38, 0.24);
       addExtWheel(wx, 0.38, 1.28, 0.38, 0.24);
     });
-    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.75), toonMat(0xf97316)), 0.05);
+    extCargoBox = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.75), toonMat(0xea580c)), 0.04);
     extCargoBox.position.set(0, 1.88, 0.25);
     g.add(extCargoBox);
     rearZ = 2.08; frontZ = -2.08; lampW = 0.66; lampY = 0.72;
@@ -6075,14 +6573,15 @@ function applySkyMode(mode) {
   const isSunset = mode === "sunset";
 
   if (mode === "day") {
-    scene.background.setHex(0x87d8ff);
-    scene.fog.color.setHex(0xbae8ff);
-    scene.fog.density = 0.0020;
-    hemiLight.color.setHex(0xe8f6ff);
-    hemiLight.groundColor.setHex(0x8cb87c);
-    hemiLight.intensity = 1.05;
-    sunLight.color.setHex(0xfff7e6);
-    sunLight.intensity = 0.95;
+    scene.background.setHex(0x6ab4eb);
+    scene.fog.color.setHex(0xbcdcf4);
+    scene.fog.density = 0.0017;
+    renderer.toneMappingExposure = 1.04;
+    hemiLight.color.setHex(0xdceeff);
+    hemiLight.groundColor.setHex(0x5b6a56);
+    hemiLight.intensity = 0.92;
+    sunLight.color.setHex(0xfff2dc);
+    sunLight.intensity = 1.12;
     sunLight.position.set(70, 120, 55);
     sunDisc.material.color.setHex(0xffffff);
     sunDisc.position.set(170, 165, -210);
@@ -6095,14 +6594,15 @@ function applySkyMode(mode) {
     trafficHeadlightMats.forEach(m => m.color.setHex(0xfef9c3));
     if (extHeadlampMat) extHeadlampMat.color.setHex(0xfef9c3);
   } else if (isSunset) {
-    scene.background.setHex(0xffa475);
-    scene.fog.color.setHex(0xffc299);
-    scene.fog.density = 0.0026;
-    hemiLight.color.setHex(0xffe0c2);
-    hemiLight.groundColor.setHex(0x7c5446);
+    scene.background.setHex(0xea8559);
+    scene.fog.color.setHex(0xffb48a);
+    scene.fog.density = 0.0023;
+    renderer.toneMappingExposure = 1.08;
+    hemiLight.color.setHex(0xffd7b5);
+    hemiLight.groundColor.setHex(0x69483b);
     hemiLight.intensity = 0.78;
-    sunLight.color.setHex(0xffb37c);
-    sunLight.intensity = 0.78;
+    sunLight.color.setHex(0xffa86a);
+    sunLight.intensity = 0.90;
     sunLight.position.set(-100, 48, -90);
     sunDisc.material.color.setHex(0xffd166);
     sunDisc.position.set(-180, 52, -200);
@@ -6118,12 +6618,13 @@ function applySkyMode(mode) {
     // True Dark Midnight Sky so Streetlights, Vehicle Headlights & Colorful City Lights Pop!
     scene.background.setHex(0x040714);
     scene.fog.color.setHex(0x070d22);
-    scene.fog.density = 0.0034;
+    scene.fog.density = 0.0032;
+    renderer.toneMappingExposure = 1.16;
     hemiLight.color.setHex(0x283c72);
     hemiLight.groundColor.setHex(0x0a0f1d);
-    hemiLight.intensity = 0.24;
+    hemiLight.intensity = 0.25;
     sunLight.color.setHex(0x6d93d6);
-    sunLight.intensity = 0.22;
+    sunLight.intensity = 0.24;
     sunLight.position.set(50, 90, 50);
     sunDisc.material.color.setHex(0xf8fafc);
     sunDisc.position.set(160, 130, -190);
@@ -7768,7 +8269,7 @@ function animate(now) {
 
     document.getElementById("lookCenterBtn").classList.toggle("show", Math.abs(headLook.yaw) > 0.16 || Math.abs(headLook.pitch) > 0.12);
 
-    // Animate 1st-person cockpit controls AND 3rd-person exterior vehicle wheels/brakes!
+    // Animate 1st-person cockpit controls AND 3rd-person exterior vehicle + lifelike human driver!
     if (steerVisualObj) {
       if (steerVisualAxis === "y") {
         steerVisualObj.rotation.y = player.steer * 0.48;
@@ -7779,9 +8280,50 @@ function animate(now) {
     }
     if (frontWheelObj) frontWheelObj.rotation.z -= player.speed * dt * 2.5;
     if (extSteerFront) extSteerFront.rotation.y = player.steer * 0.45;
+    if (extSteerWheel) extSteerWheel.rotation.z = player.steer * 1.35;
     if (extWheels.length) {
       const wStep = player.speed * dt * 1.7;
       for (let wi = 0; wi < extWheels.length; wi++) extWheels[wi].rotation.x -= wStep;
+    }
+
+    // Lifelike Human Driver Biomechanics (Pedaling, Steering Push-Pull, Leaning, Head Turning!)
+    if (extDriver) {
+      const spdAbs = Math.abs(player.speed);
+      const speedNorm = Math.min(1, spdAbs / Math.max(4, v.maxSpeed));
+      const steerVal = player.steer;
+      // Head turns toward steer direction & camera look yaw
+      extDriver.headGrp.rotation.y = steerVal * 0.34 + Math.max(-0.65, Math.min(0.65, headLook.yaw * 0.45));
+      extDriver.headGrp.rotation.x = input.brake ? 0.08 : -speedNorm * 0.06;
+
+      // Torso leans forward slightly with acceleration & banks with steering
+      const paceLean = v.id === "bicycle" ? -speedNorm * 0.16 : v.id === "motorcycle" ? -speedNorm * 0.12 : 0;
+      const brakeSit = input.brake ? 0.08 : 0;
+      extDriver.torsoGrp.rotation.x = extDriver.baseTorsoLean + paceLean + brakeSit;
+      extDriver.torsoGrp.rotation.z = -steerVal * (v.id === "bicycle" || v.id === "motorcycle" ? 0.14 : 0.05);
+
+      // Arms actively steer handlebars or steering wheel!
+      const reachDelta = steerVal * 0.24;
+      extDriver.armL.rotation.x = extDriver.baseArmPitch + reachDelta;
+      extDriver.armR.rotation.x = extDriver.baseArmPitch - reachDelta;
+      extDriver.forearmL.rotation.x = -0.32 - reachDelta * 0.4;
+      extDriver.forearmR.rotation.x = -0.32 + reachDelta * 0.4;
+
+      // Bicycle active circular crank pedaling synced to wheel speed!
+      if (v.id === "bicycle" && extCrankPivot) {
+        extPedalPhase += player.speed * dt * 2.9;
+        extCrankPivot.rotation.x = -extPedalPhase;
+        if (extPedalL) extPedalL.rotation.x = extPedalPhase;
+        if (extPedalR) extPedalR.rotation.x = extPedalPhase;
+
+        const pedL = Math.sin(extPedalPhase);
+        const pedR = Math.sin(extPedalPhase + Math.PI);
+        extDriver.hipL.rotation.x = -0.52 - pedL * 0.38;
+        extDriver.kneeL.rotation.x = 0.85 + Math.max(0, pedL) * 0.58;
+        extDriver.hipR.rotation.x = -0.52 - pedR * 0.38;
+        extDriver.kneeR.rotation.x = 0.85 + Math.max(0, pedR) * 0.58;
+        // Subtle natural hip rock while pedaling fast
+        extDriver.torsoGrp.rotation.y = Math.cos(extPedalPhase) * 0.05 * speedNorm;
+      }
     }
     if (extBrakeLampMat) {
       extBrakeLampMat.color.setHex(input.brake ? 0xff2222 : (save.skyMode === "night" ? 0xdc2626 : 0x7f1d1d));
