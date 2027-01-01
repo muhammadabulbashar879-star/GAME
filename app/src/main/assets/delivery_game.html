@@ -3917,7 +3917,7 @@ function getFlyoverInfo(x, z, curY = 0) {
         targetY = ((f.uMax - u) / rampLen) * f.deckY;
         slopeAxisVal = -f.deckY / rampLen;
       }
-      if (curY > 1.4 || targetY < 1.35) {
+      if (curY > 0.6 || targetY < 1.6) {
         return { onFlyover: true, y: targetY, flyover: f, slopeAxisVal };
       }
     }
@@ -3987,10 +3987,10 @@ function buildFlyover(f) {
     const rampGrp = new THREE.Group();
     rampGrp.position.set(
       f.axis === "z" ? f.fixed : uMid,
-      f.deckY / 2 - 0.28,
+      f.deckY / 2 - 0.31,
       f.axis === "z" ? uMid : f.fixed
     );
-    if (f.axis === "z") rampGrp.rotation.x = sign < 0 ? rampAng : -rampAng;
+    if (f.axis === "z") rampGrp.rotation.x = sign < 0 ? -rampAng : rampAng;
     else rampGrp.rotation.z = sign < 0 ? rampAng : -rampAng;
 
     const rBody = orientBox(rampHyp + 0.4, 0.68, fullW, flyoverConcreteMat);
@@ -4072,10 +4072,17 @@ function buildFlyover(f) {
     g.add(beam);
 
     const fSignTex = makeSignTexture("FLYOVER ▲", f.name.toUpperCase(), "#0369a1", "#ffffff", "#fde047");
-    const fSign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.8), new THREE.MeshBasicMaterial({ map: fSignTex, side: THREE.DoubleSide, transparent: true }));
-    fSign.position.set(px, 5.2, pz);
-    if (f.axis === "x") fSign.rotation.y = Math.PI / 2;
-    g.add(fSign);
+    const fSignMat = new THREE.MeshBasicMaterial({ map: fSignTex, transparent: true });
+    const fSignA = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.8), fSignMat);
+    const fSignB = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.8), fSignMat);
+    if (f.axis === "x") {
+      fSignA.position.set(px + 0.16, 5.2, pz); fSignA.rotation.y = Math.PI / 2;
+      fSignB.position.set(px - 0.16, 5.2, pz); fSignB.rotation.y = -Math.PI / 2;
+    } else {
+      fSignA.position.set(px, 5.2, pz + 0.16);
+      fSignB.position.set(px, 5.2, pz - 0.16); fSignB.rotation.y = Math.PI;
+    }
+    g.add(fSignA, fSignB);
   });
 
   scene.add(g);
@@ -4102,12 +4109,14 @@ FLYOVERS.forEach(buildFlyover);
     addCollider(0, sz, 2.8, 2.2);
   });
   const signTex = makeSignTexture("FOOT OVERBRIDGE", "CENTRAL PARK", "#1e3a8a", "#ffffff", "#fde047");
-  const s1 = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 1.9), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide, transparent: true }));
-  s1.rotation.y = Math.PI / 2;
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true });
+  const s1 = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 1.9), signMat);
+  s1.rotation.y = -Math.PI / 2;
   s1.position.set(-1.55, 7.1, -30);
   fb.add(s1);
-  const s2 = s1.clone();
-  s2.position.x = 1.55;
+  const s2 = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 1.9), signMat);
+  s2.rotation.y = Math.PI / 2;
+  s2.position.set(1.55, 7.1, -30);
   fb.add(s2);
   scene.add(fb);
 })();
@@ -5189,7 +5198,7 @@ function buildHumanDriver(opts = {}) {
     showBackpack = true,
     showLegs = true,
     torsoLean = -0.26,
-    armReachPitch = -0.92,
+    armReachPitch = 0.92,
     armSpread = 0.24
   } = opts;
 
@@ -5365,32 +5374,32 @@ function buildHumanDriver(opts = {}) {
   const makeArmChain = (sideSign) => {
     const shoulderPivot = new THREE.Group();
     shoulderPivot.position.set(sideSign * 0.21, 0.40, -0.02);
-    shoulderPivot.rotation.set(armReachPitch, 0, sideSign * -0.08);
+    shoulderPivot.rotation.set(armReachPitch, 0, sideSign * 0.14);
 
     if (shortSleeve) {
       const sleeve = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.058, 0.17, 8), jacketMat), 0.010);
       sleeve.position.y = -0.085;
       shoulderPivot.add(sleeve);
-      const upperBare = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.040, 0.12, 8), skinMat), 0.008);
-      upperBare.position.y = -0.21;
+      const upperBare = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.040, 0.14, 8), skinMat), 0.008);
+      upperBare.position.y = -0.22;
       shoulderPivot.add(upperBare);
     } else {
-      const upperArm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.27, 8), jacketMat), 0.010);
-      upperArm.position.y = -0.135;
+      const upperArm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.29, 8), jacketMat), 0.010);
+      upperArm.position.y = -0.145;
       shoulderPivot.add(upperArm);
     }
 
     const elbow = new THREE.Group();
-    elbow.position.set(0, -0.26, 0);
-    elbow.rotation.x = -0.32;
+    elbow.position.set(0, -0.28, 0);
+    elbow.rotation.x = 0.28;
     shoulderPivot.add(elbow);
 
-    const forearm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.25, 8), skinMat), 0.008);
-    forearm.position.y = -0.125;
+    const forearm = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.27, 8), skinMat), 0.008);
+    forearm.position.y = -0.135;
     elbow.add(forearm);
 
     const hand = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.068, 0.065), skinMat), 0.008);
-    hand.position.set(0, -0.25, -0.01);
+    hand.position.set(0, -0.27, -0.01);
     elbow.add(hand);
 
     torsoGrp.add(shoulderPivot);
@@ -5403,12 +5412,14 @@ function buildHumanDriver(opts = {}) {
   const makeLegChain = (sideSign) => {
     const hipPivot = new THREE.Group();
     hipPivot.position.set(sideSign * 0.12, -0.02, 0.0);
+    hipPivot.rotation.x = sideSign < 0 ? 0.68 : 0.42;
     const thigh = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.34, 8), pantsMat), 0.012);
     thigh.position.y = -0.17;
     hipPivot.add(thigh);
 
     const kneePivot = new THREE.Group();
     kneePivot.position.set(0, -0.33, 0);
+    kneePivot.rotation.x = sideSign < 0 ? -0.96 : -0.62;
     hipPivot.add(kneePivot);
 
     const shin = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.042, 0.31, 8), pantsMat), 0.010);
@@ -5555,21 +5566,26 @@ function buildExteriorVehicle(vehicle) {
     const chainGuard = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.12, 0.58), tealMat), 0.008);
     chainGuard.position.set(0.068, 0.38, 0.32); g.add(chainGuard);
 
-    // Curved Teal Rear Fender + Red Reflector + Slim Chrome Luggage Carrier Rack!
+    // Curved Teal Rear Fender + Slim Open Chrome Wire Rack!
+    const steelRackMat = toonMat(0x94a3b8);
+    const rearFenderGrp = new THREE.Group();
+    rearFenderGrp.position.set(0, 0.355, 0.62);
+    rearFenderGrp.rotation.y = Math.PI / 2;
     const rearFender = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.382, 0.022, 6, 16, Math.PI * 1.05), tealMat), 0.008);
-    rearFender.rotation.y = Math.PI / 2; rearFender.rotation.z = -Math.PI * 0.18;
-    rearFender.position.set(0, 0.355, 0.62); g.add(rearFender);
-    const tailReflector = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.055, 0.032), toonMat(0xef4444));
-    tailReflector.position.set(0, 0.54, 0.99); g.add(tailReflector);
+    rearFender.rotation.z = Math.PI * 0.12;
+    rearFenderGrp.add(rearFender);
+    g.add(rearFenderGrp);
 
     [-0.08, 0.08].forEach(rx => {
-      const rackRail = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.44, 6), rimMat), 0.005);
+      const rackRail = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.44, 6), steelRackMat), 0.005);
       rackRail.rotation.x = Math.PI / 2; rackRail.position.set(rx, 0.76, 0.56); g.add(rackRail);
-      const rackLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.44, 6), rimMat);
+      const rackLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.44, 6), steelRackMat);
       rackLeg.rotation.x = -0.25; rackLeg.position.set(rx, 0.56, 0.66); g.add(rackLeg);
     });
-    const rackCross = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.42), rimMat);
-    rackCross.position.set(0, 0.76, 0.56); g.add(rackCross);
+    [0.36, 0.56, 0.76].forEach(rz => {
+      const barCross = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.17, 6), steelRackMat);
+      barCross.rotation.z = Math.PI / 2; barCross.position.set(0, 0.76, rz); g.add(barCross);
+    });
 
     // Brown Leather Spring Saddle
     const saddle = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.065, 0.27), leatherMat), 0.012);
@@ -5597,9 +5613,13 @@ function buildExteriorVehicle(vehicle) {
       const forkLeg = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.011, 0.56, 6), tealMat), 0.008);
       forkLeg.position.set(fx, -0.26, -0.05); forkLeg.rotation.x = 0.16; steerGrp.add(forkLeg);
     });
+    const fFenderGrp = new THREE.Group();
+    fFenderGrp.position.set(0, -0.505, -0.11);
+    fFenderGrp.rotation.y = Math.PI / 2;
     const fFender = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.382, 0.022, 6, 16, Math.PI * 1.02), tealMat), 0.008);
-    fFender.rotation.y = Math.PI / 2; fFender.rotation.z = -Math.PI * 0.16;
-    fFender.position.set(0, -0.505, -0.11); steerGrp.add(fFender);
+    fFender.rotation.z = -Math.PI * 0.06;
+    fFenderGrp.add(fFender);
+    steerGrp.add(fFenderGrp);
 
     // Woven tan wicker front basket on chrome struts + flowers, apple & folded newspaper!
     const basket = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.26), toonMat(0xffffff, { map: wickerBasketTex })), 0.014);
@@ -5652,8 +5672,8 @@ function buildExteriorVehicle(vehicle) {
       helmetStyle: "hair",
       showBackpack: false,
       showLegs: true,
-      torsoLean: -0.24,
-      armReachPitch: -0.86
+      torsoLean: -0.22,
+      armReachPitch: 0.88
     });
     extDriver.group.position.set(0, 0.90, 0.17);
     g.add(extDriver.group);
@@ -5734,7 +5754,7 @@ function buildExteriorVehicle(vehicle) {
     // Rickshaw Puller (faded green t-shirt + plaid lungi + cap)
     extDriver = buildHumanDriver({
       jacketColor: 0x16a34a, pantsColor: 0x1d4ed8, helmetColor: 0xdc2626,
-      helmetStyle: "cap", showBackpack: false, showLegs: true, torsoLean: -0.34, armReachPitch: -0.82
+      helmetStyle: "cap", showBackpack: false, showLegs: true, torsoLean: -0.32, armReachPitch: 0.84
     });
     extDriver.group.position.set(0, 0.94, -0.04);
     g.add(extDriver.group);
@@ -5742,7 +5762,7 @@ function buildExteriorVehicle(vehicle) {
     // Seated Passenger (visible when picked up!)
     const pass = buildHumanDriver({
       jacketColor: 0x2563eb, pantsColor: 0x1e293b, helmetColor: 0x475569,
-      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.06, armReachPitch: -0.55
+      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.06, armReachPitch: 0.45
     });
     pass.group.position.set(0, 1.04, 0.72);
     g.add(pass.group);
@@ -5790,13 +5810,13 @@ function buildExteriorVehicle(vehicle) {
 
     extDriver = buildHumanDriver({
       jacketColor: 0x0f766e, pantsColor: 0x1e293b, helmetColor: 0x16a34a,
-      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.08, armReachPitch: -1.05
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.08, armReachPitch: 1.02
     });
     extDriver.group.position.set(0, 1.02, -0.44); g.add(extDriver.group);
 
     const pass = buildHumanDriver({
       jacketColor: 0xf43f5e, pantsColor: 0x1e293b, helmetColor: 0xfacc15,
-      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.04, armReachPitch: -0.6
+      helmetStyle: "cap", showBackpack: true, showLegs: false, torsoLean: 0.04, armReachPitch: 0.45
     });
     pass.group.position.set(0, 1.00, 0.54); g.add(pass.group);
     extPassenger = pass.group;
@@ -5829,7 +5849,7 @@ function buildExteriorVehicle(vehicle) {
     sw.position.set(-0.42, 1.88, -2.08); sw.rotation.x = 0.65; g.add(sw); extSteerWheel = sw;
     extDriver = buildHumanDriver({
       jacketColor: 0x0284c7, pantsColor: 0x1e293b, helmetColor: 0xea580c,
-      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: -1.18
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: 1.08
     });
     extDriver.group.position.set(-0.42, 1.56, -1.70); g.add(extDriver.group);
 
@@ -5894,7 +5914,7 @@ function buildExteriorVehicle(vehicle) {
     sw.position.set(-0.42, 1.95, cabZ - 0.26); sw.rotation.x = 0.65; g.add(sw); extSteerWheel = sw;
     extDriver = buildHumanDriver({
       jacketColor: 0x16a34a, pantsColor: 0x1e293b, helmetColor: 0xea580c,
-      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: -1.18
+      helmetStyle: "cap", showBackpack: false, showLegs: false, torsoLean: -0.05, armReachPitch: 1.08
     });
     extDriver.group.position.set(-0.42, 1.62, cabZ + 0.12); g.add(extDriver.group);
 
@@ -5919,22 +5939,19 @@ function buildExteriorVehicle(vehicle) {
   // Headlights & Reactive Rear Brake Lamps + Night Lens Glow
   const isNightNow = save.skyMode === "night";
   extHeadlampMat = new THREE.MeshBasicMaterial({ color: isNightNow ? 0xffffff : 0xfef9c3 });
-  if (lampW === 0) {
+  extBrakeLampMat = new THREE.MeshBasicMaterial({ color: isNightNow ? 0xdc2626 : 0x7f1d1d });
+  if (vehicle.id === "bicycle") {
+    const refl = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.065, 0.03), extBrakeLampMat);
+    refl.position.set(0, 0.56, 0.99); g.add(refl);
+  } else if (lampW === 0) {
     const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.08), extHeadlampMat);
     hl.position.set(0, lampY + 0.15, frontZ); g.add(hl);
-  } else {
-    [-lampW, lampW].forEach(lx => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), extHeadlampMat);
-      hl.position.set(lx, lampY, frontZ); g.add(hl);
-    });
-  }
-
-  extBrakeLampMat = new THREE.MeshBasicMaterial({ color: isNightNow ? 0xdc2626 : 0x7f1d1d });
-  if (lampW === 0) {
     const bl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.08), extBrakeLampMat);
     bl.position.set(0, lampY, rearZ); g.add(bl);
   } else {
     [-lampW, lampW].forEach(lx => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), extHeadlampMat);
+      hl.position.set(lx, lampY, frontZ); g.add(hl);
       const bl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), extBrakeLampMat);
       bl.position.set(lx, lampY, rearZ); g.add(bl);
     });
@@ -8324,6 +8341,7 @@ function updateTraffic(dt) {
       }
       const fyHere = getFlyoverInfo(tc.mesh.position.x, tc.mesh.position.z, 6.2).y;
       const fyAhead = getFlyoverInfo(tc.mesh.position.x + fX * 1.0, tc.mesh.position.z + fZ * 1.0, 6.2).y;
+      tc.mesh.rotation.order = "YXZ";
       tc.mesh.position.y = fyHere;
       tc.mesh.rotation.x = Math.atan2(fyAhead - fyHere, 1.0);
     } else {
@@ -8785,12 +8803,12 @@ function animate(now) {
       extDriver.torsoGrp.rotation.x = extDriver.baseTorsoLean + paceLean + brakeSit;
       extDriver.torsoGrp.rotation.z = -steerVal * ((v.id === "bicycle" || v.id === "rickshaw") ? 0.14 : 0.05);
 
-      // Arms actively steer handlebars or steering wheel!
-      const reachDelta = steerVal * 0.24;
-      extDriver.armL.rotation.x = extDriver.baseArmPitch + reachDelta;
-      extDriver.armR.rotation.x = extDriver.baseArmPitch - reachDelta;
-      extDriver.forearmL.rotation.x = -0.32 - reachDelta * 0.4;
-      extDriver.forearmR.rotation.x = -0.32 + reachDelta * 0.4;
+      // Arms actively steer handlebars or steering wheel (forward +Z/-Z synced to left/right turn)!
+      const reachDelta = steerVal * 0.22;
+      extDriver.armL.rotation.x = extDriver.baseArmPitch - reachDelta;
+      extDriver.armR.rotation.x = extDriver.baseArmPitch + reachDelta;
+      extDriver.forearmL.rotation.x = 0.28 - reachDelta * 0.3;
+      extDriver.forearmR.rotation.x = 0.28 + reachDelta * 0.3;
 
       // Bicycle & Rickshaw active circular crank pedaling synced to wheel speed!
       if ((v.id === "bicycle" || v.id === "rickshaw") && extCrankPivot) {
@@ -8801,10 +8819,10 @@ function animate(now) {
 
         const pedL = Math.sin(extPedalPhase);
         const pedR = Math.sin(extPedalPhase + Math.PI);
-        extDriver.hipL.rotation.x = -0.52 - pedL * 0.38;
-        extDriver.kneeL.rotation.x = 0.85 + Math.max(0, pedL) * 0.58;
-        extDriver.hipR.rotation.x = -0.52 - pedR * 0.38;
-        extDriver.kneeR.rotation.x = 0.85 + Math.max(0, pedR) * 0.58;
+        extDriver.hipL.rotation.x = 0.68 + pedL * 0.38;
+        extDriver.kneeL.rotation.x = -0.92 - Math.max(0, pedL) * 0.52;
+        extDriver.hipR.rotation.x = 0.68 + pedR * 0.38;
+        extDriver.kneeR.rotation.x = -0.92 - Math.max(0, pedR) * 0.52;
         // Subtle natural hip rock while pedaling fast
         extDriver.torsoGrp.rotation.y = Math.cos(extPedalPhase) * 0.05 * speedNorm;
       }
